@@ -1,4 +1,4 @@
-import { asc, count, desc, eq } from "drizzle-orm";
+import { and, asc, count, desc, eq } from "drizzle-orm";
 import { connection } from "next/server";
 import { db, schema } from "@/db";
 import { ejecucionEnCurso, fichaVigente, siguienteSesionPendiente } from "@/lib/levantamiento/servicio";
@@ -65,7 +65,12 @@ export async function obtenerRevision(codigo: string) {
     fichaVigente(p.id),
     siguienteSesionPendiente(p.id),
     ejecucionEnCurso(p.id),
-    db.select().from(ejecucionIa).where(eq(ejecucionIa.procesoId, p.id)).orderBy(desc(ejecucionIa.creadoEn)).limit(1),
+    db
+      .select()
+      .from(ejecucionIa)
+      .where(and(eq(ejecucionIa.procesoId, p.id), eq(ejecucionIa.etapa, "levantamiento")))
+      .orderBy(desc(ejecucionIa.creadoEn))
+      .limit(1),
   ]);
   return { proceso: p, vigente, pendiente, enCurso, ultima: ultimas[0] ?? null };
 }

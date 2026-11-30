@@ -1,10 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { COOKIE_SESION, verificarToken } from "@/lib/sesion";
 
-/** Toda la plataforma pide iniciar sesión, salvo la página de ingreso y los archivos estáticos. */
+/** Toda la plataforma pide iniciar sesión, salvo el ingreso, las entrevistas por enlace y los archivos estáticos. */
 export async function proxy(request: NextRequest) {
-  const usuario = await verificarToken(request.cookies.get(COOKIE_SESION)?.value);
   const { pathname, search } = request.nextUrl;
+  // Entrevistas de Map: públicas. La página y sus acciones validan el token del enlace.
+  if (pathname.startsWith("/entrevista/")) return NextResponse.next();
+
+  const usuario = await verificarToken(request.cookies.get(COOKIE_SESION)?.value);
 
   if (pathname === "/ingresar") {
     return usuario ? NextResponse.redirect(new URL("/", request.url)) : NextResponse.next();

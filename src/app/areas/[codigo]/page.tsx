@@ -81,6 +81,12 @@ async function MapaArea({ params }: PageProps<"/areas/[codigo]">) {
           {procesos.length} procesos · {conLevantamiento} con levantamiento
           {mapa && ` · mapa versión ${mapa.version} del ${mapa.creadoEn.toLocaleDateString("es-CO", { dateStyle: "medium" })}`}
         </p>
+        <Link
+          href={`/areas/${area.codigo}/entrevistas`}
+          className="inline-flex h-11 items-center gap-2 rounded-full border border-primario px-5 text-sm font-bold text-primario hover:bg-primario-suave"
+        >
+          <Icono nombre="chatbot-alt" /> Entrevistas con Map
+        </Link>
       </div>
 
       {conLevantamiento >= 2 ? (

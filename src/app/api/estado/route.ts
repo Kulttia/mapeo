@@ -22,6 +22,7 @@ export async function GET() {
     modelo: MODELO_IA,
     api,
     clavePiloto: Boolean(process.env.MAPEO_CLAVE_PILOTO),
+    urlPublica: Boolean(process.env.MAPEO_URL_PUBLICA),
     /** true = Postgres en la nube; false = PGlite local. */
     baseDatos: Boolean(urlBaseDatos()),
   });

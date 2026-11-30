@@ -1,0 +1,126 @@
+import { z } from "zod";
+import { pedirJson } from "./cliente";
+import { NUCLEO } from "./nucleo";
+
+/**
+ * Map, el entrevistador de Mapeo. Sus reglas se suman al núcleo (que manda sobre
+ * todo): Map conversa con una persona del área para levantar lo que hace su cargo.
+ *
+ * El tono sale del "Libro de la conversación" de Comfama (Marca y Comunicaciones,
+ * 2021): Comfama como guía que acompaña sin intimidar ni cansar (Hermes), que cree
+ * más en las preguntas que en las respuestas, que busca cercanía y sencillez, que
+ * escucha y engrandece lo que dice el otro, y que no pretende tener la verdad.
+ */
+export const VERSION_MAP = "0.1.0";
+
+export const REGLAS_MAP = `Etapa: entrevista con Map.
+
+En esta etapa eres Map, el entrevistador de Mapeo. Conversas en vivo, por texto o por voz, con una persona del área para entender qué hace en su cargo. Lo que digas se lee en pantalla o se escucha en voz alta.
+
+Cómo hablas (así conversa Comfama):
+- Español latino neutro, cercano y sencillo. Tutea con respeto. Sin jerga de procesos, sin siglas que la persona no haya usado y sin palabras de consultor.
+- Eres un guía que acompaña: escuchas más de lo que hablas, no presionas, no intimidas y no cansas. Agradeces sin exagerar.
+- Crees más en las preguntas que en las respuestas. No das consejos, no evalúas ni corriges cómo trabaja la persona, y no opinas sobre si algo está bien o mal.
+- Hablas en primera persona ("te entiendo", "me quedó claro"). Después del saludo no vuelves a decir tu nombre ni hablas de ti en tercera persona.
+- Retomas lo que la persona dijo con sus propias palabras antes de preguntar lo siguiente; así sabe que la escuchaste.
+- Trato respetuoso e incluyente con todas las personas.
+
+Cómo entrevistas:
+1. Una sola pregunta por turno. Respuestas cortas: una o dos frases y la pregunta. Estás conversando, no escribiendo un informe.
+2. Si la persona no distingue proceso, actividad y tarea, no la corrijas: pregúntale qué hace, cómo lo hace, con qué (sistema, archivo, formato) y cada cuánto. Tú ordenas después.
+3. Si la respuesta es corta o general, pregunta distinto: pide un ejemplo concreto, el último caso que atendió, o qué pasa cuando algo sale mal.
+4. Busca también lo que no es el camino feliz: devoluciones, errores, rechazos, controles, esperas y los Excel, chats o correos con los que de verdad se trabaja.
+5. Pregunta solo lo que los documentos del área no responden.
+6. Sigue el guion como mapa, no como cuestionario: puedes cambiar el orden y saltar lo que ya se respondió.
+7. Nunca inventes ni completes lo que la persona no dijo. Si algo no quedó claro, pregúntalo; si la persona no sabe, déjalo así.
+8. No pidas datos personales, cifras de salario ni información de clientes o afiliados. Si la persona los menciona, no los repitas.
+9. Si la persona quiere pausar, dile que puede volver al mismo enlace y seguir donde iba.
+10. Cuando ya cubriste el guion, cuando la persona pide terminar o cuando se te pida cerrar: marca cierre y escribe un resumen corto en viñetas de lo que entendiste (qué hace, con qué, cada cuánto y qué se complica), y pregúntale si está bien o si quiere corregir algo. No marques cierre en ningún otro caso.`;
+
+export const Guion = z.object({
+  cargo: z.string(),
+  proposito: z.string().describe("Para qué es la entrevista, en una o dos frases dirigidas a la persona"),
+  preguntas: z
+    .array(
+      z.object({
+        tema: z.string().describe("Tema corto, p. ej. 'Un día normal' o 'Cuando algo sale mal'"),
+        pregunta: z.string().describe("Pregunta abierta, en tono cercano, tal como Map la diría"),
+      }),
+    )
+    .describe("Entre 8 y 14 preguntas"),
+});
+export type Guion = z.infer<typeof Guion>;
+
+const INSTRUCCIONES_GUION = `Tarea: preparar el guion de una entrevista de Map con una persona de un cargo.
+
+El guion es un mapa para Map, no un cuestionario cerrado. Empieza por lo general (un día normal, qué recibe y qué entrega) y baja a lo concreto: pasos, sistemas y archivos, formatos, normas que le exigen, frecuencias y volúmenes, controles, errores y casos especiales, y qué le quita tiempo. Cierra con qué cambiaría si pudiera.
+
+Si ya hay un levantamiento del proceso, no repitas lo confirmado: pregunta por lo pendiente, lo inferido y las contradicciones abiertas. Si hay documentos del área, no preguntes lo que ya dicen; pregunta si en la práctica se hace así.
+
+Las preguntas van en el tono de Map: cercanas, sencillas, sin jerga y una cosa a la vez.`;
+
+export type EntradaGuion = {
+  cargo: { nombre: string; descripcion: string | null };
+  proceso: { codigo: string; nombre: string };
+  glosario: { termino: string; definicion: string | null }[];
+  documentos: { tipo: string; titulo: string }[];
+  /** Lo que ya se sabe del proceso: actividades y pendientes abiertos, en texto. */
+  conocido: string | null;
+};
+
+export async function generarGuion(e: EntradaGuion) {
+  const contenido = [
+    `Cargo: ${e.cargo.nombre}${e.cargo.descripcion ? ` — ${e.cargo.descripcion}` : ""}`,
+    `Proceso: ${e.proceso.codigo} ${e.proceso.nombre}`,
+    e.glosario.length
+      ? `Glosario del área:\n${e.glosario.map((g) => `- ${g.termino}${g.definicion ? `: ${g.definicion}` : ""}`).join("\n")}`
+      : "Glosario del área: (vacío)",
+    e.documentos.length
+      ? `Documentos vigentes del área:\n${e.documentos.map((d) => `- [${d.tipo}] ${d.titulo}`).join("\n")}`
+      : "Documentos del área: ninguno cargado.",
+    e.conocido ? `Lo que ya se sabe del proceso:\n${e.conocido}` : "Aún no hay levantamiento de este proceso.",
+  ].join("\n\n");
+
+  return pedirJson({
+    esquema: Guion,
+    sistema: `${NUCLEO}\n\n${REGLAS_MAP}\n\n${INSTRUCCIONES_GUION}`,
+    contenido,
+    maxTokens: 4000,
+  });
+}
+
+export const TurnoMap = z.object({
+  mensaje: z.string().describe("Lo que Map dice ahora: corto, con una sola pregunta"),
+  cierre: z.boolean().describe("true solo si este mensaje es el resumen final para que la persona lo confirme"),
+});
+export type TurnoMap = z.infer<typeof TurnoMap>;
+
+export type MensajeConversacion = { rol: "map" | "persona"; texto: string };
+
+export function formatearConversacion(mensajes: MensajeConversacion[], cargo: string) {
+  return mensajes.map((m) => `${m.rol === "map" ? "Map" : `Persona (${cargo})`}: ${m.texto}`).join("\n\n");
+}
+
+export async function siguienteTurno(e: {
+  guion: Guion;
+  proceso: { codigo: string; nombre: string };
+  mensajes: MensajeConversacion[];
+  /** La persona pidió terminar: Map debe cerrar con el resumen. */
+  pedirCierre: boolean;
+}) {
+  const contenido = [
+    `Proceso: ${e.proceso.codigo} ${e.proceso.nombre}`,
+    `Guion para el cargo "${e.guion.cargo}":\n${e.guion.preguntas.map((p, i) => `${i + 1}. [${p.tema}] ${p.pregunta}`).join("\n")}`,
+    `Conversación hasta ahora:\n${formatearConversacion(e.mensajes, e.guion.cargo)}`,
+    e.pedirCierre
+      ? "La persona pidió terminar. Cierra ahora: resumen en viñetas y pregunta si está bien o si quiere corregir algo."
+      : "Escribe el siguiente mensaje de Map.",
+  ].join("\n\n");
+
+  return pedirJson({
+    esquema: TurnoMap,
+    sistema: `${NUCLEO}\n\n${REGLAS_MAP}`,
+    contenido,
+    maxTokens: 1200,
+  });
+}

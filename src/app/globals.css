@@ -110,3 +110,7 @@ a {
 body:has(.pantalla-ingreso) > header {
   display: none;
 }
+
+body:has(.pantalla-publica) > header {
+  display: none;
+}

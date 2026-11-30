@@ -271,7 +271,10 @@ export type GuionEntrevista = {
 export type MensajeEntrevista = {
   rol: "map" | "persona";
   texto: string;
+  /** Fecha ISO en que se dijo. */
   en: string;
+  /** Mensaje de Map con el resumen final para que la persona lo confirme. */
+  cierre?: boolean;
 };
 
 export const entrevista = pgTable("entrevista", {
@@ -287,6 +290,9 @@ export const entrevista = pgTable("entrevista", {
   mensajes: jsonb().$type<MensajeEntrevista[]>().default([]).notNull(),
   /** Sesión creada al completar la entrevista. */
   sesionId: uuid("sesion_id").references(() => sesion.id, { onDelete: "set null" }),
+  /** Consumo de IA acumulado de la conversación (se pasa a ejecucion_ia al completar). */
+  tokensEntrada: integer("tokens_entrada").default(0).notNull(),
+  tokensSalida: integer("tokens_salida").default(0).notNull(),
   enviadaEn: timestamp("enviada_en", { withTimezone: true }),
   completadaEn: timestamp("completada_en", { withTimezone: true }),
   creadoEn: creado(),

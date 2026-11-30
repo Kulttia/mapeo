@@ -10,10 +10,6 @@ export function vozConfigurada() {
   return vozValida(nombre) ? nombre : VOZ_POR_DEFECTO;
 }
 
-export function hayVoz() {
-  return Boolean(process.env.GOOGLE_TTS_API_KEY);
-}
-
 /** Devuelve el MP3 de `texto` leído con la voz configurada. */
 export async function sintetizar(texto: string): Promise<Uint8Array> {
   const clave = process.env.GOOGLE_TTS_API_KEY;

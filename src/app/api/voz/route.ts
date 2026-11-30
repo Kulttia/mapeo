@@ -1,10 +1,10 @@
 import { cargarPorToken } from "@/lib/entrevista/servicio";
-import { hayVoz, sintetizar } from "@/lib/voz/google";
+import { hayVoz, sintetizarVoz } from "@/lib/voz/proveedor";
 import { MAX_CARACTERES_VOZ, textoParaLeer } from "@/lib/voz/texto";
 
 /**
  * Voz de Map: devuelve el MP3 de un mensaje de Map de la entrevista. No recibe texto libre:
- * solo lee mensajes que Map ya dijo, así la clave de Google no sirve para otra cosa.
+ * solo lee mensajes que Map ya dijo, así la clave de voz no sirve para otra cosa.
  * Pública (la entrevista no tiene sesión); el token del enlace es la llave.
  */
 export async function POST(request: Request) {
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
 
   const texto = textoParaLeer(mensaje.texto).slice(0, MAX_CARACTERES_VOZ);
   try {
-    const audio = await sintetizar(texto);
+    const audio = await sintetizarVoz(texto);
     return new Response(audio as BodyInit, {
       headers: { "Content-Type": "audio/mpeg", "Cache-Control": "private, no-store" },
     });

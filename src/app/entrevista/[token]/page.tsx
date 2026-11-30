@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { Icono } from "@/components/icono";
 import { cargarPorToken } from "@/lib/entrevista/servicio";
-import { hayVoz } from "@/lib/voz/google";
+import { hayVoz } from "@/lib/voz/proveedor";
 import { Bienvenida } from "./bienvenida";
 import { Conversacion } from "./conversacion";
 

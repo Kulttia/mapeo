@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { connection } from "next/server";
 import { urlBaseDatos } from "@/db";
+import { proveedorVoz } from "@/lib/voz/proveedor";
 import { MODELO_IA } from "@/lib/ia/levantamiento";
 
 /**
@@ -23,7 +24,8 @@ export async function GET() {
     api,
     clavePiloto: Boolean(process.env.MAPEO_CLAVE_PILOTO),
     urlPublica: Boolean(process.env.MAPEO_URL_PUBLICA),
-    vozMap: Boolean(process.env.GOOGLE_TTS_API_KEY),
+    /** Proveedor de la voz de Map: "elevenlabs", "google" o null (solo texto). */
+    vozMap: proveedorVoz(),
     googleOauth: Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
     cifradoTokens: (process.env.MAPEO_CIFRADO_TOKENS?.length ?? 0) >= 32,
     /** true = Postgres en la nube; false = PGlite local. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { idiomaDeVoz, textoParaLeer, vozValida } from "./texto";
+import { esChirp3, idiomaDeVoz, textoParaLeer, VOZ_POR_DEFECTO, vozValida } from "./texto";
 
 describe("textoParaLeer", () => {
   it("quita viñetas y formato y une las líneas como frases", () => {
@@ -26,5 +26,11 @@ describe("voz configurada", () => {
 
   it("saca el idioma del nombre", () => {
     expect(idiomaDeVoz("es-US-Neural2-A")).toBe("es-US");
+    expect(idiomaDeVoz(VOZ_POR_DEFECTO)).toBe("es-US");
+  });
+
+  it("reconoce las voces Chirp 3 HD (sin ajuste de velocidad)", () => {
+    expect(esChirp3("es-US-Chirp3-HD-Kore")).toBe(true);
+    expect(esChirp3("es-US-Neural2-A")).toBe(false);
   });
 });

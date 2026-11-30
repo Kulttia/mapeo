@@ -1,4 +1,4 @@
-import { idiomaDeVoz, VOZ_POR_DEFECTO, vozValida } from "./texto";
+import { esChirp3, idiomaDeVoz, VOZ_POR_DEFECTO, vozValida } from "./texto";
 
 /**
  * Voz de Map con Google Cloud Text-to-Speech. La clave (GOOGLE_TTS_API_KEY) solo vive
@@ -22,7 +22,7 @@ export async function sintetizar(texto: string): Promise<Uint8Array> {
     body: JSON.stringify({
       input: { text: texto },
       voice: { languageCode: idiomaDeVoz(nombre), name: nombre },
-      audioConfig: { audioEncoding: "MP3", speakingRate: 1.0 },
+      audioConfig: esChirp3(nombre) ? { audioEncoding: "MP3" } : { audioEncoding: "MP3", speakingRate: 1.0 },
     }),
     signal: AbortSignal.timeout(20_000),
   });

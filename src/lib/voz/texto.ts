@@ -3,7 +3,13 @@
 /** Máximo de caracteres por petición de voz: cuida el costo y el abuso de la clave. */
 export const MAX_CARACTERES_VOZ = 1500;
 
-export const VOZ_POR_DEFECTO = "es-US-Neural2-A";
+/** Kore, voz de Gemini (Chirp 3 HD) en español latino: cálida y natural para conversar. */
+export const VOZ_POR_DEFECTO = "es-US-Chirp3-HD-Kore";
+
+/** Las voces Chirp 3 HD no aceptan ajustes de velocidad ni tono. */
+export function esChirp3(nombre: string) {
+  return nombre.includes("-Chirp3-HD-");
+}
 
 /** Nombre de voz de Google válido: idioma-región-familia-variante (p. ej. es-US-Neural2-A o es-US-Chirp3-HD-Aoede). */
 export function vozValida(nombre: string) {

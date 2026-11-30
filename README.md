@@ -40,8 +40,8 @@ Sin `DATABASE_URL` la app usa PGlite (Postgres embebido) en `~/.mapeo/pglite`: n
 | `MAPEO_BD_LOCAL` | `1` usa PGlite aunque exista `DATABASE_URL` (desarrollo sin tocar Neon) | No |
 | `ELEVENLABS_API_KEY` | Voz de Map con ElevenLabs (tiene prioridad); sin ninguna clave de voz, Map conversa solo por texto | No |
 | `MAPEO_VOZ_ELEVENLABS` / `MAPEO_VOZ_MODELO` | Id de la voz y modelo de ElevenLabs; por defecto `5x0S7lMcY1hhgcFslCcy` y `eleven_flash_v2_5` | No |
-| `GOOGLE_TTS_API_KEY` | Alternativa: voz de Map con Google Cloud Text-to-Speech (clave clásica `AIza…`) | No |
-| `MAPEO_VOZ` | Voz de Google para Map; por defecto `es-US-Neural2-A` | No |
+| `GOOGLE_TTS_API_KEY` | Voz de Map con Google Cloud Text-to-Speech (clave clásica `AIza…`, restringida a esa API) | Para la voz |
+| `MAPEO_VOZ` | Voz de Google; por defecto `es-US-Chirp3-HD-Kore` (voz de Gemini) | No |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Cliente OAuth de Google para enviar la convocatoria por Gmail y crear reuniones de Meet | Para la convocatoria |
 | `MAPEO_CIFRADO_TOKENS` | Clave (32+ caracteres aleatorios) para cifrar los tokens de Google en la base | Para la convocatoria |
 | `MAPEO_URL_PUBLICA` | Base de los enlaces de entrevista de Map; si falta, se usa la dirección con la que se abrió la app | No |

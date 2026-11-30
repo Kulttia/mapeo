@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { Icono } from "@/components/icono";
 import { DiagramaArea } from "@/components/mapa/diagrama-area";
 import { TIPOS_INCONSISTENCIA } from "@/lib/ia/mapa";
+import { agruparPorOla, fuente, IMPACTOS, RECOMENDACIONES } from "@/lib/mapa/oportunidades";
 import { cargarArea, matriz } from "@/lib/mapa/servicio";
 import { BotonIntegrar } from "./boton-integrar";
 
@@ -173,6 +174,72 @@ async function MapaArea({ params }: PageProps<"/areas/[codigo]">) {
                 ))}
               </ul>
             </div>
+          )}
+        </section>
+      )}
+
+      {m && (
+        <section className="space-y-4">
+          <div className="space-y-1">
+            <h2 className="flex items-baseline gap-2 text-[23px] leading-[30px] font-bold text-titulo">
+              Oportunidades por olas
+              <span className="text-base font-medium text-texto-tenue">{m.oportunidades.length}</span>
+            </h2>
+            <p className="text-sm text-texto-suave">
+              Propuesta de la IA para revisar con el área: cada oportunidad dice de dónde sale. No trae cifras de ahorro; eso
+              se estima con el área.
+            </p>
+          </div>
+          {m.oportunidades.length ? (
+            <div className="grid gap-4 lg:grid-cols-3">
+              {agruparPorOla(m.oportunidades).map((g) => (
+                <div key={g.ola} className="space-y-3 rounded-media bg-lavanda p-4">
+                  <div>
+                    <h3 className="font-bold text-titulo">{g.titulo}</h3>
+                    <p className="text-xs text-texto-suave">{g.detalle}</p>
+                  </div>
+                  {g.oportunidades.length ? (
+                    <ul className="space-y-3">
+                      {g.oportunidades.map((o, i) => (
+                        <li key={i} className="space-y-2 rounded-baldosa border border-borde-baldosa bg-pagina p-4 text-sm">
+                          <div className="flex flex-wrap gap-1.5">
+                            <span className="rounded-full bg-primario-suave px-2.5 py-0.5 text-xs font-bold text-primario">
+                              {RECOMENDACIONES[o.recomendacion]}
+                            </span>
+                            <span className="rounded-full bg-info-suave px-2.5 py-0.5 text-xs font-bold text-info">
+                              Impacto: {IMPACTOS[o.impacto]}
+                            </span>
+                          </div>
+                          <p className="font-bold text-titulo">{o.titulo}</p>
+                          <p>{o.descripcion}</p>
+                          <p className="flex flex-wrap gap-1.5">
+                            {o.procesos.map((c) => (
+                              <Link key={c} href={`/procesos/${c}`} className="text-xs font-bold text-primario hover:text-primario-hover">
+                                {c}
+                              </Link>
+                            ))}
+                          </p>
+                          <ul className="space-y-1 border-t border-borde pt-2 text-xs text-texto-suave">
+                            {o.evidencia.map((e, j) => (
+                              <li key={j}>
+                                <span className="font-bold text-titulo">{fuente(e)}:</span> {e.detalle}
+                              </li>
+                            ))}
+                          </ul>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-sm text-texto-suave">Sin oportunidades en esta ola.</p>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-texto-suave">
+              Este mapa se integró antes de las oportunidades por olas, o la IA no encontró ninguna con evidencia. Vuelve a
+              integrar el área para verlas.
+            </p>
           )}
         </section>
       )}

@@ -9,6 +9,11 @@ const { area, proceso, mapaArea, relacionProceso, auditoria } = schema;
 
 export type ContenidoMapa = { mapa: MapaIntegrado; procesos: string[]; modelo: string };
 
+/** Los mapas guardados antes de las oportunidades por olas no traen la lista. */
+export function normalizarMapa(c: ContenidoMapa): ContenidoMapa {
+  return { ...c, mapa: { ...c.mapa, oportunidades: c.mapa.oportunidades ?? [] } };
+}
+
 /** Área con sus procesos, el levantamiento vigente de cada uno y el último mapa integrado. */
 export async function cargarArea(codigo: string) {
   const [a] = await db.select().from(area).where(eq(area.codigo, codigo));
@@ -18,7 +23,7 @@ export async function cargarArea(codigo: string) {
     procesos.map(async (p) => ({ ...p, levantamiento: (await fichaVigente(p.id))?.contenido.levantamiento ?? null })),
   );
   const [m] = await db.select().from(mapaArea).where(eq(mapaArea.areaId, a.id)).orderBy(desc(mapaArea.version)).limit(1);
-  return { area: a, procesos: conFicha, mapa: m ? { ...m, contenido: m.contenido as ContenidoMapa } : null };
+  return { area: a, procesos: conFicha, mapa: m ? { ...m, contenido: normalizarMapa(m.contenido as ContenidoMapa) } : null };
 }
 
 /** Genera una nueva versión del mapa con la IA y guarda las relaciones encontradas. */

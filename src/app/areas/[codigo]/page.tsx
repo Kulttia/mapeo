@@ -93,6 +93,12 @@ async function MapaArea({ params }: PageProps<"/areas/[codigo]">) {
         >
           <Icono nombre="envelope-open" /> Convocatoria
         </Link>
+        <Link
+          href={`/areas/${area.codigo}/documentos`}
+          className="ml-2 inline-flex h-11 items-center gap-2 rounded-full border border-primario px-5 text-sm font-bold text-primario hover:bg-primario-suave"
+        >
+          <Icono nombre="file-alt" /> Documentos
+        </Link>
       </div>
 
       {conLevantamiento >= 2 ? (

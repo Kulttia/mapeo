@@ -1,0 +1,1 @@
+ALTER TABLE "documento" ADD COLUMN "vigente" boolean DEFAULT true NOT NULL;

@@ -13,7 +13,8 @@ Recibes la transcripción de una reunión de levantamiento, el glosario del áre
 - Actividades en orden, con responsable, cargo (el cargo, no el nombre de la persona), sistema o archivo, transacción, documento y norma cuando se mencionen (corrige errores de transcripción con el glosario: "efe ciento diez" es F110). Usa secuencias como "8-A1" para variantes de una actividad.
 - Casuísticas: variantes, errores, rechazos, excepciones y controles, ligados a la secuencia de la actividad cuando aplica.
 - Diagnóstico: cuellos de botella, manualidad, duplicidades, reprocesos, esperas, problemas de datos y operación paralela (Excel locales, chats, correos).
-- Hallazgos: campos por definir, contradicciones (con las citas de cada versión), supuestos que hiciste, errores de transcripción que corregiste y preguntas para la próxima sesión.
+- Hallazgos: campos por definir, contradicciones (con las citas de cada versión), supuestos que hiciste, errores de transcripción que corregiste, brechas con los documentos del área (qué dice el documento, con su título y sección o página, frente a lo que se dijo) y preguntas para la próxima sesión.
+- Si una actividad se apoya en un documento o norma del área, ponlo en "documento" o "norma" con su título.
 
 Si hay levantamiento anterior: consérvalo, intégrale lo nuevo, corrige lo que esta sesión rectifica y marca como "resuelto" el hallazgo que esta sesión aclare (cita dónde se aclaró). No borres citas de sesiones anteriores que siguen vigentes.`;
 
@@ -45,12 +46,17 @@ export async function extraerLevantamiento(entrada: {
   segmentos: SegmentoEntrada[];
   glosario: TerminoGlosario[];
   anterior: Levantamiento | null;
+  /** Texto de los documentos vigentes del área, o null si no hay. */
+  documentos?: string | null;
 }): Promise<ResultadoLevantamiento> {
 
   const contexto = [
     `Proceso: ${entrada.proceso.codigo} · ${entrada.proceso.nombre}`,
     `Sesión ${entrada.sesion.numero}: ${entrada.sesion.titulo} (${entrada.sesion.fecha.toISOString().slice(0, 10)})`,
     `<glosario>\n${formatearGlosario(entrada.glosario)}\n</glosario>`,
+    entrada.documentos
+      ? `<documentos_del_area>\n${entrada.documentos}\n</documentos_del_area>`
+      : "El área no tiene documentos cargados.",
     entrada.anterior
       ? `<levantamiento_anterior>\n${JSON.stringify(entrada.anterior)}\n</levantamiento_anterior>`
       : "No hay levantamiento anterior: esta es la primera sesión.",

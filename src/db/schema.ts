@@ -1,4 +1,5 @@
 import {
+  boolean,
   integer,
   jsonb,
   pgEnum,
@@ -257,6 +258,8 @@ export const documento = pgTable("documento", {
   archivo: text().notNull(),
   textoExtraido: text("texto_extraido"),
   vigenteDesde: timestamp("vigente_desde", { withTimezone: true }),
+  /** Si el documento sigue rigiendo; los no vigentes no se le pasan a la IA. */
+  vigente: boolean().default(true).notNull(),
   creadoEn: creado(),
 });
 

@@ -2,6 +2,7 @@ import { asc, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Levantamiento } from "@/lib/ia/esquemas";
 import { integrarArea, type MapaIntegrado } from "@/lib/ia/mapa";
+import { contextoDelArea } from "@/lib/documentos/servicio";
 import { fichaVigente } from "@/lib/levantamiento/servicio";
 
 const { area, proceso, mapaArea, relacionProceso, auditoria } = schema;
@@ -30,6 +31,7 @@ export async function generarMapa(codigo: string) {
   const { mapa, modelo } = await integrarArea(
     datos.area.nombre,
     conLevantamiento.map((p) => ({ codigo: p.codigo, nombre: p.nombre, levantamiento: p.levantamiento })),
+    await contextoDelArea(datos.area.id),
   );
   const contenido: ContenidoMapa = { mapa, procesos: conLevantamiento.map((p) => p.codigo), modelo };
   await db.insert(mapaArea).values({ areaId: datos.area.id, version: (datos.mapa?.version ?? 0) + 1, contenido });

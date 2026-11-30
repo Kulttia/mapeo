@@ -357,10 +357,13 @@ export function RevisionLevantamiento({ codigo, levantamiento: l, revision, sesi
                     {(
                       [
                         ["responsable", "Responsable"],
-                        ["sistema", "Sistema"],
+                        ["cargo", "Cargo"],
+                        ["sistema", "Sistema o archivo"],
                         ["transaccion", "Transacción"],
                         ["insumo", "Insumo"],
                         ["salida", "Salida"],
+                        ["documento", "Documento"],
+                        ["norma", "Norma"],
                       ] as const
                     ).map(([campo, t]) => (
                       <div key={campo} className="flex gap-1.5">

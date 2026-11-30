@@ -3,10 +3,11 @@ import { db, schema } from "@/db";
 import type { GuionEntrevista, MensajeEntrevista } from "@/db/schema";
 import { generarGuion, siguienteTurno } from "@/lib/ia/entrevista";
 import { MODELO_IA } from "@/lib/ia/cliente";
+import { contextoDelArea } from "@/lib/documentos/servicio";
 import { fichaVigente } from "@/lib/levantamiento/servicio";
 import { armarSegmentos, crearToken, pantallaEntrevista, primerMensaje, revisarRespuesta, tokenValido } from "./reglas";
 
-const { area, cargo, persona, proceso, entrevista, glosario, documento, sesion, transcripcion, segmento, ejecucionIa, auditoria } =
+const { area, cargo, persona, proceso, entrevista, glosario, sesion, transcripcion, segmento, ejecucionIa, auditoria } =
   schema;
 
 // Analista ------------------------------------------------------------------
@@ -66,7 +67,7 @@ export async function crearEntrevista(e: { areaId: string; nombre: string; cargo
 
   const [terminos, docs, conocido] = await Promise.all([
     db.select({ termino: glosario.termino, definicion: glosario.definicion }).from(glosario).where(eq(glosario.areaId, e.areaId)),
-    db.select({ tipo: documento.tipo, titulo: documento.titulo }).from(documento).where(eq(documento.areaId, e.areaId)),
+    contextoDelArea(e.areaId),
     conocidoDelProceso(p.id),
   ]);
   const r = await generarGuion({
@@ -189,6 +190,7 @@ export async function responder(token: string, entrada: { texto: string | null; 
     proceso: c.proceso,
     mensajes: mensajes.map(({ rol, texto }) => ({ rol, texto })),
     pedirCierre: entrada.pedirCierre,
+    documentos: await contextoDelArea(c.persona.areaId),
   });
   mensajes = [...mensajes, { rol: "map", texto: r.datos.mensaje, en: new Date().toISOString(), cierre: r.datos.cierre || undefined }];
   await db

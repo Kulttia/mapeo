@@ -47,7 +47,7 @@ Recibes el levantamiento AS IS de cada proceso del área. Encuentra:
 - Inconsistencias entre procesos: plazos que no cuadran entre quien entrega y quien recibe, el mismo rol nombrado distinto, actividades duplicadas en dos procesos, salidas que ningún proceso dice recibir, entradas que el proceso receptor no reconoce, reglas que se contradicen.
 - Roles equivalentes: grupos de nombres distintos que se refieren al mismo rol o persona.
 
-Solo relaciona procesos de la lista. Si algo es una deducción tuya, la relación es "inferido".`;
+Si hay documentos del área, úsalos para detectar reglas o plazos que los procesos contradicen (inconsistencia de tipo "regla", citando el documento). Solo relaciona procesos de la lista. Si algo es una deducción tuya, la relación es "inferido".`;
 
 function resumir(codigo: string, nombre: string, l: Levantamiento) {
   const f = l.ficha;
@@ -68,11 +68,21 @@ function resumir(codigo: string, nombre: string, l: Levantamiento) {
   };
 }
 
-export async function integrarArea(area: string, procesos: { codigo: string; nombre: string; levantamiento: Levantamiento }[]) {
+export async function integrarArea(
+  area: string,
+  procesos: { codigo: string; nombre: string; levantamiento: Levantamiento }[],
+  documentos: string | null = null,
+) {
   const r = await pedirJson({
     esquema: MapaIntegrado,
     sistema: `${NUCLEO}\n\n${INSTRUCCIONES}`,
-    contenido: `Área: ${area}\n\n<procesos>\n${JSON.stringify(procesos.map((p) => resumir(p.codigo, p.nombre, p.levantamiento)))}\n</procesos>`,
+    contenido: [
+      `Área: ${area}`,
+      `<procesos>\n${JSON.stringify(procesos.map((p) => resumir(p.codigo, p.nombre, p.levantamiento)))}\n</procesos>`,
+      documentos ? `<documentos_del_area>\n${documentos}\n</documentos_del_area>` : "",
+    ]
+      .filter(Boolean)
+      .join("\n\n"),
     maxTokens: 32000,
   });
   const mapa = r.datos;

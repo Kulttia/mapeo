@@ -42,6 +42,8 @@ Viven en `src/lib/ia/nucleo.ts` y se anteponen a toda llamada a la IA:
 5. Mostrar las contradicciones con las citas de cada versión.
 6. Detectar errores de transcripción con el glosario del área ("efe ciento diez" → F110).
 7. La IA propone; una persona decide.
+8. Escribir en español claro, con los nombres del área.
+9. Si lo que dice la persona contradice un documento del área, registrarlo como brecha con la cita y el documento, sin elegir cuál tiene razón.
 
 ## 3. Módulos
 
@@ -53,6 +55,7 @@ Viven en `src/lib/ia/nucleo.ts` y se anteponen a toda llamada a la IA:
 | Revisión | Aceptar, rechazar o corregir cada dato con la transcripción al lado | `src/components/levantamiento/revision.tsx` |
 | Flujo modelado | Genera BPMN 2.0 sin IA, editor bpmn-js, descarga .bpmn y .svg | `src/lib/bpmn`, `src/app/procesos/[codigo]/flujo` |
 | Mapa del área | Relaciones e inconsistencias entre procesos (IA), matrices de roles y sistemas | `src/lib/ia/mapa.ts`, `src/lib/mapa`, `src/app/areas` |
+| Documentos del área | Manuales, formatos y normas (PDF, Word, texto): se guarda el texto; los vigentes acompañan a la IA y las diferencias salen como `brecha_documento` | `src/lib/documentos`, `src/app/areas/[codigo]/documentos` |
 | Convocatoria | Enlace por correo (Gmail) o WhatsApp, reuniones en Google Meet, historial de envíos; siempre con vista previa y confirmación | `src/lib/convocatoria`, `src/lib/google`, `src/app/areas/[codigo]/convocatoria` |
 | Map, el entrevistador | Guion por cargo (IA), entrevista por enlace con aviso de datos, y la conversación entra como sesión del proceso | `src/lib/ia/entrevista.ts`, `src/lib/entrevista`, `src/app/entrevista/[token]`, `src/app/areas/[codigo]/entrevistas` |
 

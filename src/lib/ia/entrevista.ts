@@ -63,7 +63,8 @@ export type EntradaGuion = {
   cargo: { nombre: string; descripcion: string | null };
   proceso: { codigo: string; nombre: string };
   glosario: { termino: string; definicion: string | null }[];
-  documentos: { tipo: string; titulo: string }[];
+  /** Texto de los documentos vigentes del área, o null si no hay. */
+  documentos: string | null;
   /** Lo que ya se sabe del proceso: actividades y pendientes abiertos, en texto. */
   conocido: string | null;
 };
@@ -75,9 +76,7 @@ export async function generarGuion(e: EntradaGuion) {
     e.glosario.length
       ? `Glosario del área:\n${e.glosario.map((g) => `- ${g.termino}${g.definicion ? `: ${g.definicion}` : ""}`).join("\n")}`
       : "Glosario del área: (vacío)",
-    e.documentos.length
-      ? `Documentos vigentes del área:\n${e.documentos.map((d) => `- [${d.tipo}] ${d.titulo}`).join("\n")}`
-      : "Documentos del área: ninguno cargado.",
+    e.documentos ? `<documentos_del_area>\n${e.documentos}\n</documentos_del_area>` : "Documentos del área: ninguno cargado.",
     e.conocido ? `Lo que ya se sabe del proceso:\n${e.conocido}` : "Aún no hay levantamiento de este proceso.",
   ].join("\n\n");
 
@@ -107,6 +106,8 @@ export async function siguienteTurno(e: {
   mensajes: MensajeConversacion[];
   /** La persona pidió terminar: Map debe cerrar con el resumen. */
   pedirCierre: boolean;
+  /** Documentos vigentes del área: Map no pregunta lo que ya dicen. */
+  documentos: string | null;
 }) {
   const contenido = [
     `Proceso: ${e.proceso.codigo} ${e.proceso.nombre}`,
@@ -119,7 +120,10 @@ export async function siguienteTurno(e: {
 
   return pedirJson({
     esquema: TurnoMap,
-    sistema: `${NUCLEO}\n\n${REGLAS_MAP}`,
+    // Los documentos van en el sistema para que queden en caché entre turnos.
+    sistema: [NUCLEO, REGLAS_MAP, e.documentos ? `<documentos_del_area>\n${e.documentos}\n</documentos_del_area>` : ""]
+      .filter(Boolean)
+      .join("\n\n"),
     contenido,
     maxTokens: 1200,
   });

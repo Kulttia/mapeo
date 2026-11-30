@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, gt } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { normalizarContenido, type ContenidoFicha } from "@/lib/ia/esquemas";
+import { contextoDelArea } from "@/lib/documentos/servicio";
 import { extraerLevantamiento, MODELO_IA } from "@/lib/ia/levantamiento";
 
 const { proceso, sesion, transcripcion, segmento, glosario, fichaVersion, ejecucionIa, auditoria } = schema;
@@ -68,6 +69,7 @@ export async function completarProcesamiento(ejecucionId: string) {
       .orderBy(asc(segmento.orden));
     const terminos = await db.select().from(glosario).where(eq(glosario.areaId, p.areaId));
     const vigente = await fichaVigente(p.id);
+    const documentos = await contextoDelArea(p.areaId);
 
     const r = await extraerLevantamiento({
       proceso: p,
@@ -75,6 +77,7 @@ export async function completarProcesamiento(ejecucionId: string) {
       segmentos: segmentos.map((x) => ({ ...x, sesion: s.numero })),
       glosario: terminos,
       anterior: vigente?.contenido.levantamiento ?? null,
+      documentos,
     });
 
     const contenido: ContenidoFicha = { levantamiento: r.levantamiento, revision: {} };

@@ -82,24 +82,38 @@ async function MapaArea({ params }: PageProps<"/areas/[codigo]">) {
           {procesos.length} procesos · {conLevantamiento} con levantamiento
           {mapa && ` · mapa versión ${mapa.version} del ${mapa.creadoEn.toLocaleDateString("es-CO", { dateStyle: "medium" })}`}
         </p>
-        <Link
-          href={`/areas/${area.codigo}/entrevistas`}
-          className="inline-flex h-11 items-center gap-2 rounded-full border border-primario px-5 text-sm font-bold text-primario hover:bg-primario-suave"
-        >
-          <Icono nombre="chatbot-alt" /> Entrevistas con Map
-        </Link>
-        <Link
-          href={`/areas/${area.codigo}/convocatoria`}
-          className="ml-2 inline-flex h-11 items-center gap-2 rounded-full border border-primario px-5 text-sm font-bold text-primario hover:bg-primario-suave"
-        >
-          <Icono nombre="envelope-open" /> Convocatoria
-        </Link>
-        <Link
-          href={`/areas/${area.codigo}/documentos`}
-          className="ml-2 inline-flex h-11 items-center gap-2 rounded-full border border-primario px-5 text-sm font-bold text-primario hover:bg-primario-suave"
-        >
-          <Icono nombre="file-alt" /> Documentos
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={`/areas/${area.codigo}/entrevistas`}
+            className="inline-flex h-11 items-center gap-2 rounded-full border border-primario px-5 text-sm font-bold text-primario hover:bg-primario-suave"
+          >
+            <Icono nombre="chatbot-alt" /> Entrevistas con Map
+          </Link>
+          <Link
+            href={`/areas/${area.codigo}/convocatoria`}
+            className="inline-flex h-11 items-center gap-2 rounded-full border border-primario px-5 text-sm font-bold text-primario hover:bg-primario-suave"
+          >
+            <Icono nombre="envelope-open" /> Convocatoria
+          </Link>
+          <Link
+            href={`/areas/${area.codigo}/documentos`}
+            className="inline-flex h-11 items-center gap-2 rounded-full border border-primario px-5 text-sm font-bold text-primario hover:bg-primario-suave"
+          >
+            <Icono nombre="file-alt" /> Documentos
+          </Link>
+          <a
+            href={`/areas/${area.codigo}/exportar?formato=xlsx`}
+            className="inline-flex h-11 items-center gap-2 rounded-full border border-primario px-5 text-sm font-bold text-primario hover:bg-primario-suave"
+          >
+            <Icono nombre="file-excel" /> Exportar Excel
+          </a>
+          <a
+            href={`/areas/${area.codigo}/exportar?formato=csv`}
+            className="inline-flex h-11 items-center gap-2 rounded-full border border-primario px-5 text-sm font-bold text-primario hover:bg-primario-suave"
+          >
+            <Icono nombre="file-archive" /> Exportar CSV
+          </a>
+        </div>
       </div>
 
       {conLevantamiento >= 2 ? (

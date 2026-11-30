@@ -13,7 +13,9 @@ describe("sesión del piloto", () => {
     const token = await crearToken("prueba");
     expect(await verificarToken(token)).toBe("prueba");
     expect(await verificarToken(token.replace("prueba", "admin"))).toBeNull();
-    expect(await verificarToken(token.slice(0, -1) + "0")).toBeNull();
+    // Cambia el último carácter de la firma por otro distinto (si ya era "0", el token no cambiaría).
+    const otro = token.endsWith("0") ? "1" : "0";
+    expect(await verificarToken(token.slice(0, -1) + otro)).toBeNull();
     expect(await verificarToken(token, Date.now() + 9 * 60 * 60 * 1000)).toBeNull();
     expect(await verificarToken(undefined)).toBeNull();
   });

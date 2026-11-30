@@ -37,6 +37,7 @@ Sin `DATABASE_URL` la app usa PGlite (Postgres embebido) en `~/.mapeo/pglite`: n
 | `ANTHROPIC_API_KEY` | Llamar a Claude (console.anthropic.com) | Para usar la IA |
 | `MAPEO_CLAVE_PILOTO` | Clave que se pide para subir transcripciones y lanzar la IA | Sí |
 | `DATABASE_URL` | Postgres en la nube (Neon, Azure, etc.) | En producción |
+| `MAPEO_BD_LOCAL` | `1` usa PGlite aunque exista `DATABASE_URL` (desarrollo sin tocar Neon) | No |
 | `MAPEO_MODELO_IA` | Modelo de Claude; por defecto `claude-haiku-5-5` | No |
 | `MAPEO_USUARIO` / `MAPEO_CLAVE` | Usuario y contraseña del ingreso simulado; por defecto `prueba` / `prueba` | No |
 | `MAPEO_SECRETO_SESION` | Secreto para firmar la cookie de sesión; si falta, se usa `MAPEO_CLAVE_PILOTO` | No |

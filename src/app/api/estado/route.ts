@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { connection } from "next/server";
+import { urlBaseDatos } from "@/db";
 import { MODELO_IA } from "@/lib/ia/levantamiento";
 
 /**
@@ -21,6 +22,7 @@ export async function GET() {
     modelo: MODELO_IA,
     api,
     clavePiloto: Boolean(process.env.MAPEO_CLAVE_PILOTO),
-    baseDatos: Boolean(process.env.DATABASE_URL),
+    /** true = Postgres en la nube; false = PGlite local. */
+    baseDatos: Boolean(urlBaseDatos()),
   });
 }

@@ -1,8 +1,8 @@
 import "dotenv/config";
-import { db } from "../src/db";
+import { db, urlBaseDatos } from "../src/db";
 
 async function main() {
-  if (process.env.DATABASE_URL) {
+  if (urlBaseDatos()) {
     const { migrate } = await import("drizzle-orm/neon-http/migrator");
     await migrate(db as never, { migrationsFolder: "drizzle" });
   } else {

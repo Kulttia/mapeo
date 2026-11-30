@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gt } from "drizzle-orm";
 import { db, schema } from "@/db";
-import type { ContenidoFicha } from "@/lib/ia/esquemas";
+import { normalizarContenido, type ContenidoFicha } from "@/lib/ia/esquemas";
 import { extraerLevantamiento, MODELO_IA } from "@/lib/ia/levantamiento";
 
 const { proceso, sesion, transcripcion, segmento, glosario, fichaVersion, ejecucionIa, auditoria } = schema;
@@ -15,7 +15,7 @@ export async function fichaVigente(procesoId: string) {
     .where(eq(fichaVersion.procesoId, procesoId))
     .orderBy(desc(fichaVersion.version))
     .limit(1);
-  return v ? { ...v, contenido: v.contenido as ContenidoFicha } : null;
+  return v ? { ...v, contenido: normalizarContenido(v.contenido as ContenidoFicha) } : null;
 }
 
 /** Sesión que falta procesar: la primera posterior a la última que ya alimentó la ficha. */

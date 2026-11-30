@@ -10,7 +10,7 @@ const INSTRUCCIONES = `Etapa: extraer el levantamiento AS IS de una sesión.
 Recibes la transcripción de una reunión de levantamiento, el glosario del área y, si existe, el levantamiento acumulado de sesiones anteriores. Devuelve el levantamiento COMPLETO y actualizado del proceso:
 
 - Ficha: cada campo con su valor, certeza y citas. Lo que nadie dijo queda con valor null y certeza "pendiente".
-- Actividades en orden, con responsable, sistema y transacción (corrige errores de transcripción con el glosario: "efe ciento diez" es F110). Usa secuencias como "8-A1" para variantes de una actividad.
+- Actividades en orden, con responsable, cargo (el cargo, no el nombre de la persona), sistema o archivo, transacción, documento y norma cuando se mencionen (corrige errores de transcripción con el glosario: "efe ciento diez" es F110). Usa secuencias como "8-A1" para variantes de una actividad.
 - Casuísticas: variantes, errores, rechazos, excepciones y controles, ligados a la secuencia de la actividad cuando aplica.
 - Diagnóstico: cuellos de botella, manualidad, duplicidades, reprocesos, esperas, problemas de datos y operación paralela (Excel locales, chats, correos).
 - Hallazgos: campos por definir, contradicciones (con las citas de cada versión), supuestos que hiciste, errores de transcripción que corregiste y preguntas para la próxima sesión.

@@ -11,6 +11,14 @@
     { "correo": "paula.gaviria@demo.mapeo", "nombre": "Paula Gaviria", "cargo": "Tesorera", "rol": "validador" },
     { "correo": "natalia.bedoya@demo.mapeo", "nombre": "Natalia Bedoya", "cargo": "Coordinadora de aportes y recaudo", "rol": "validador" }
   ],
+  "cargos": [
+    { "nombre": "Jefe de Contabilidad", "descripcion": "Responde por la contabilidad del área, el cierre mensual y los estados financieros." },
+    { "nombre": "Analista de cuentas por pagar", "descripcion": "Recibe y revisa facturas de proveedores, las causa y prepara su pago." },
+    { "nombre": "Auxiliar contable", "descripcion": "Registra comprobantes, apoya conciliaciones y archiva soportes." },
+    { "nombre": "Tesorero", "descripcion": "Administra el flujo de caja, aprueba y programa los pagos." },
+    { "nombre": "Analista de tesorería", "descripcion": "Concilia bancos y prepara las propuestas de pago." },
+    { "nombre": "Coordinador de aportes y recaudo", "descripcion": "Coordina el recaudo y la conciliación de los aportes parafiscales." }
+  ],
   "procesos": [
     {
       "codigo": "P-FIN-01",

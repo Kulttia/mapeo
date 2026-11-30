@@ -53,15 +53,31 @@ export type Ficha = z.infer<typeof Ficha>;
 export const Actividad = z.object({
   secuencia: z.string().describe('Número de secuencia; variantes como "8-A1"'),
   nombre: z.string(),
-  responsable: z.string().nullable(),
-  sistema: z.string().nullable(),
+  responsable: z.string().nullable().describe("Quién la hace, como lo nombró el área"),
+  cargo: z.string().nullable().describe('Cargo que ejecuta la actividad, nunca el nombre de la persona (p. ej. "Analista de cuentas por pagar")'),
+  sistema: z.string().nullable().describe("Sistema o archivo con que se hace (SAP, Excel local, correo)"),
   transaccion: z.string().nullable(),
   insumo: z.string().nullable(),
   salida: z.string().nullable(),
+  documento: z.string().nullable().describe("Manual, formato o instructivo que la respalda, si se menciona"),
+  norma: z.string().nullable().describe("Norma, política o resolución que la exige, si se menciona"),
   certeza: Certeza,
   citas: Citas,
 });
 export type Actividad = z.infer<typeof Actividad>;
+
+/** Campos de Actividad agregados después de la primera versión: las fichas guardadas antes no los traen. */
+const CAMPOS_NUEVOS_ACTIVIDAD = ["cargo", "documento", "norma"] as const;
+
+/** Completa con null los campos que faltan en fichas guardadas antes de las cinco llaves. */
+export function normalizarContenido(contenido: ContenidoFicha): ContenidoFicha {
+  const actividades = contenido.levantamiento.actividades.map((a) => {
+    const completa = { ...a };
+    for (const campo of CAMPOS_NUEVOS_ACTIVIDAD) completa[campo] ??= null;
+    return completa;
+  });
+  return { ...contenido, levantamiento: { ...contenido.levantamiento, actividades } };
+}
 
 export const Casuistica = z.object({
   secuenciaActividad: z.string().nullable(),
@@ -79,10 +95,11 @@ export const TIPOS_HALLAZGO = {
   supuesto: "Supuesto",
   pregunta: "Pregunta para la próxima sesión",
   error_transcripcion: "Error de transcripción",
+  brecha_documento: "Brecha con un documento",
 } as const;
 
 export const Hallazgo = z.object({
-  tipo: z.enum(["por_definir", "contradiccion", "supuesto", "pregunta", "error_transcripcion"]),
+  tipo: z.enum(["por_definir", "contradiccion", "supuesto", "pregunta", "error_transcripcion", "brecha_documento"]),
   texto: z.string(),
   estado: z.enum(["abierto", "resuelto"]).describe("resuelto si una sesión posterior lo aclaró"),
   citas: Citas,

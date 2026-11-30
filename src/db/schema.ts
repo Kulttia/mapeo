@@ -4,6 +4,7 @@ import {
   pgEnum,
   pgTable,
   real,
+  smallint,
   text,
   timestamp,
   uniqueIndex,
@@ -24,7 +25,7 @@ export const estadoArtefactoEnum = pgEnum("estado_artefacto", [
 /** Cómo de seguro es un dato extraído de una transcripción. */
 export const certezaEnum = pgEnum("certeza", ["confirmado", "inferido", "pendiente"]);
 
-export const origenSesionEnum = pgEnum("origen_sesion", ["carga", "teams"]);
+export const origenSesionEnum = pgEnum("origen_sesion", ["carga", "teams", "entrevista"]);
 
 export const tipoHallazgoEnum = pgEnum("tipo_hallazgo", [
   "por_definir",
@@ -32,11 +33,19 @@ export const tipoHallazgoEnum = pgEnum("tipo_hallazgo", [
   "supuesto",
   "pregunta",
   "error_transcripcion",
+  /** Lo que dice la persona no coincide con un documento del área. */
+  "brecha_documento",
 ]);
 
 export const estadoHallazgoEnum = pgEnum("estado_hallazgo", ["abierto", "resuelto", "descartado"]);
 
 export const tipoRelacionEnum = pgEnum("tipo_relacion", ["dispara", "entrega", "depende_de"]);
+
+export const tipoDocumentoEnum = pgEnum("tipo_documento", ["manual", "formato", "norma", "otro"]);
+
+export const estadoEntrevistaEnum = pgEnum("estado_entrevista", ["convocada", "en_curso", "completada", "vencida"]);
+
+export const canalEnvioEnum = pgEnum("canal_envio", ["correo", "whatsapp", "meet"]);
 
 const creado = () => timestamp("creado_en", { withTimezone: true }).defaultNow().notNull();
 
@@ -145,8 +154,11 @@ export const actividad = pgTable("actividad", {
   secuencia: text().notNull(),
   nombre: text().notNull(),
   responsable: text(),
+  cargo: text(),
   sistema: text(),
   transaccion: text(),
+  documento: text(),
+  norma: text(),
   insumo: text(),
   salida: text(),
   certeza: certezaEnum().default("pendiente").notNull(),
@@ -207,6 +219,102 @@ export const mapaArea = pgTable("mapa_area", {
   contenido: jsonb().notNull(),
   creadoEn: creado(),
 });
+
+// Cargos, personas y documentos del área ----------------------------------
+
+/** Cargo del área (p. ej. "Analista de cuentas por pagar"). Las vistas fuera de la revisión leen por cargo, no por persona. */
+export const cargo = pgTable(
+  "cargo",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    areaId: uuid("area_id").notNull().references(() => area.id, { onDelete: "cascade" }),
+    nombre: text().notNull(),
+    descripcion: text(),
+    creadoEn: creado(),
+  },
+  (t) => [uniqueIndex("cargo_area_nombre").on(t.areaId, t.nombre)],
+);
+
+/** Persona del área que se entrevista. Separada de `usuario` (quien usa Mapeo) y de `cargo`. */
+export const persona = pgTable("persona", {
+  id: uuid().primaryKey().defaultRandom(),
+  areaId: uuid("area_id").notNull().references(() => area.id, { onDelete: "cascade" }),
+  cargoId: uuid("cargo_id").references(() => cargo.id, { onDelete: "set null" }),
+  nombre: text().notNull(),
+  correo: text(),
+  telefono: text(),
+  /** Cuándo aceptó el aviso de tratamiento de datos (Ley 1581 de 2012); null si no lo ha aceptado. */
+  consentimientoEn: timestamp("consentimiento_en", { withTimezone: true }),
+  creadoEn: creado(),
+});
+
+/** Manuales, formatos y normativa del área; su texto se cruza con lo que dice la gente. */
+export const documento = pgTable("documento", {
+  id: uuid().primaryKey().defaultRandom(),
+  areaId: uuid("area_id").notNull().references(() => area.id, { onDelete: "cascade" }),
+  tipo: tipoDocumentoEnum().notNull(),
+  titulo: text().notNull(),
+  archivo: text().notNull(),
+  textoExtraido: text("texto_extraido"),
+  vigenteDesde: timestamp("vigente_desde", { withTimezone: true }),
+  creadoEn: creado(),
+});
+
+// Entrevistas de Map --------------------------------------------------------
+
+export type GuionEntrevista = {
+  cargo: string;
+  proposito: string;
+  preguntas: { tema: string; pregunta: string }[];
+};
+
+export type MensajeEntrevista = {
+  rol: "map" | "persona";
+  texto: string;
+  en: string;
+};
+
+export const entrevista = pgTable("entrevista", {
+  id: uuid().primaryKey().defaultRandom(),
+  personaId: uuid("persona_id").notNull().references(() => persona.id, { onDelete: "cascade" }),
+  procesoId: uuid("proceso_id").references(() => proceso.id, { onDelete: "set null" }),
+  /** Token del enlace público /entrevista/[token]. */
+  token: text().notNull().unique(),
+  estado: estadoEntrevistaEnum().default("convocada").notNull(),
+  ronda: smallint().default(1).notNull(),
+  guion: jsonb().$type<GuionEntrevista>(),
+  /** Conversación guardada en servidor para retomar si se cae la conexión. */
+  mensajes: jsonb().$type<MensajeEntrevista[]>().default([]).notNull(),
+  /** Sesión creada al completar la entrevista. */
+  sesionId: uuid("sesion_id").references(() => sesion.id, { onDelete: "set null" }),
+  enviadaEn: timestamp("enviada_en", { withTimezone: true }),
+  completadaEn: timestamp("completada_en", { withTimezone: true }),
+  creadoEn: creado(),
+});
+
+/** Archivos de trabajo que sube la persona durante la entrevista (Excel, fotos, pantallazos). */
+export const adjunto = pgTable("adjunto", {
+  id: uuid().primaryKey().defaultRandom(),
+  entrevistaId: uuid("entrevista_id").notNull().references(() => entrevista.id, { onDelete: "cascade" }),
+  nombre: text().notNull(),
+  tipo: text().notNull(),
+  ruta: text().notNull(),
+  creadoEn: creado(),
+});
+
+/** Historial de convocatoria: cada correo, mensaje de WhatsApp o reunión de Meet. */
+export const envio = pgTable("envio", {
+  id: uuid().primaryKey().defaultRandom(),
+  areaId: uuid("area_id").notNull().references(() => area.id, { onDelete: "cascade" }),
+  canal: canalEnvioEnum().notNull(),
+  destinatarios: jsonb().$type<string[]>().default([]).notNull(),
+  asunto: text(),
+  estado: text().notNull(),
+  enlace: text(),
+  creadoEn: creado(),
+});
+
+// Trazabilidad --------------------------------------------------------------
 
 export const estadoEjecucionEnum = pgEnum("estado_ejecucion", ["en_curso", "completada", "error"]);
 

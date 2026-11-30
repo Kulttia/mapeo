@@ -7,12 +7,21 @@ import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
 import * as schema from "./schema";
 
 /**
+ * URL de Postgres, salvo que MAPEO_BD_LOCAL=1 pida la base local aunque
+ * `.env.local` traiga DATABASE_URL (útil para desarrollar sin tocar Neon).
+ */
+export function urlBaseDatos() {
+  if (process.env.MAPEO_BD_LOCAL === "1" && !process.env.VERCEL) return undefined;
+  return process.env.DATABASE_URL || undefined;
+}
+
+/**
  * Con DATABASE_URL (Vercel / Neon) usa Postgres real.
  * Sin ella usa PGlite en ~/.mapeo/pglite para trabajar en local sin instalar nada
  * (fuera de OneDrive: la sincronización bloquea los archivos de la base).
  */
 function crearDb() {
-  const url = process.env.DATABASE_URL;
+  const url = urlBaseDatos();
   if (url) return drizzleNeon(neon(url), { schema, casing: "snake_case" });
   if (process.env.VERCEL) throw new Error("Falta DATABASE_URL en el entorno de Vercel.");
   const dir = process.env.PGLITE_DIR ?? join(homedir(), ".mapeo", "pglite");

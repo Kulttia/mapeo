@@ -6,12 +6,13 @@ import { db, schema } from "../src/db";
 import { parseVtt } from "../src/lib/transcripcion/vtt";
 
 /**
- * Carga el área financiera de prueba: usuarios, procesos, sesiones y
+ * Carga el área financiera de prueba: usuarios, cargos, procesos, sesiones y
  * transcripciones (fixtures/). Borra antes el área FIN para poder repetirse.
  */
 
 type Fixture = {
   area: { codigo: string; nombre: string; descripcion: string };
+  cargos: { nombre: string; descripcion: string }[];
   usuarios: { correo: string; nombre: string; cargo: string; rol: "administrador" | "analista" | "validador" | "lector" }[];
   procesos: {
     codigo: string;
@@ -41,6 +42,8 @@ async function main() {
       .returning();
     await db.insert(schema.membresia).values({ areaId: area.id, usuarioId: usuario.id, rol: u.rol });
   }
+
+  await db.insert(schema.cargo).values(fx.cargos.map((c) => ({ ...c, areaId: area.id })));
 
   await db.insert(schema.glosario).values(glosario.map((g) => ({ ...g, areaId: area.id })));
 

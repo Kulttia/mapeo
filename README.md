@@ -38,6 +38,8 @@ Sin `DATABASE_URL` la app usa PGlite (Postgres embebido) en `~/.mapeo/pglite`: n
 | `MAPEO_CLAVE_PILOTO` | Clave que se pide para subir transcripciones y lanzar la IA | Sí |
 | `DATABASE_URL` | Postgres en la nube (Neon, Azure, etc.) | En producción |
 | `MAPEO_BD_LOCAL` | `1` usa PGlite aunque exista `DATABASE_URL` (desarrollo sin tocar Neon) | No |
+| `GOOGLE_TTS_API_KEY` | Voz de Map con Google Cloud Text-to-Speech (clave restringida a esa API); sin ella Map conversa solo por texto | No |
+| `MAPEO_VOZ` | Voz de Google para Map; por defecto `es-US-Neural2-A` | No |
 | `MAPEO_URL_PUBLICA` | Base de los enlaces de entrevista de Map; si falta, se usa la dirección con la que se abrió la app | No |
 | `MAPEO_MODELO_IA` | Modelo de Claude; por defecto `claude-haiku-5-5` | No |
 | `MAPEO_USUARIO` / `MAPEO_CLAVE` | Usuario y contraseña del ingreso simulado; por defecto `prueba` / `prueba` | No |

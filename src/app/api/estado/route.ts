@@ -23,6 +23,7 @@ export async function GET() {
     api,
     clavePiloto: Boolean(process.env.MAPEO_CLAVE_PILOTO),
     urlPublica: Boolean(process.env.MAPEO_URL_PUBLICA),
+    vozMap: Boolean(process.env.GOOGLE_TTS_API_KEY),
     /** true = Postgres en la nube; false = PGlite local. */
     baseDatos: Boolean(urlBaseDatos()),
   });

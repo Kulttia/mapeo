@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { Icono } from "@/components/icono";
 import { cargarPorToken } from "@/lib/entrevista/servicio";
+import { hayVoz } from "@/lib/voz/google";
 import { Bienvenida } from "./bienvenida";
 import { Conversacion } from "./conversacion";
 
@@ -60,6 +61,7 @@ async function Entrevista({ params }: { params: PageProps<"/entrevista/[token]">
       proceso={c.proceso.nombre}
       mensajes={c.entrevista.mensajes.map(({ rol, texto, cierre }) => ({ rol, texto, cierre: Boolean(cierre) }))}
       confirmar={c.pantalla === "confirmar"}
+      vozDisponible={hayVoz()}
     />
   );
 }

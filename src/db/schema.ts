@@ -312,11 +312,30 @@ export const adjunto = pgTable("adjunto", {
 export const envio = pgTable("envio", {
   id: uuid().primaryKey().defaultRandom(),
   areaId: uuid("area_id").notNull().references(() => area.id, { onDelete: "cascade" }),
+  /** Entrevista a la que corresponde el envío, si aplica. */
+  entrevistaId: uuid("entrevista_id").references(() => entrevista.id, { onDelete: "set null" }),
+  /** Usuario de Mapeo que lo hizo. */
+  usuario: text(),
   canal: canalEnvioEnum().notNull(),
   destinatarios: jsonb().$type<string[]>().default([]).notNull(),
   asunto: text(),
   estado: text().notNull(),
   enlace: text(),
+  creadoEn: creado(),
+});
+
+/**
+ * Cuenta de Google que conecta un analista para enviar correos (Gmail) y crear reuniones
+ * (Calendar). Los tokens se guardan cifrados con MAPEO_CIFRADO_TOKENS.
+ */
+export const conexionGoogle = pgTable("conexion_google", {
+  id: uuid().primaryKey().defaultRandom(),
+  usuario: text().notNull().unique(),
+  correo: text().notNull(),
+  refreshCifrado: text("refresh_cifrado").notNull(),
+  accessCifrado: text("access_cifrado"),
+  accessVence: timestamp("access_vence", { withTimezone: true }),
+  permisos: text().notNull(),
   creadoEn: creado(),
 });
 

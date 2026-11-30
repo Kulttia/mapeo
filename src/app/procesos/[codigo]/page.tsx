@@ -1,13 +1,17 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { AgendarReunion } from "@/components/convocatoria/agendar";
 import { Icono } from "@/components/icono";
 import { PanelIa } from "@/components/levantamiento/panel-ia";
 import { RevisionLevantamiento } from "@/components/levantamiento/revision";
 import { EncabezadoProceso } from "@/components/proceso/encabezado";
 import { db, schema } from "@/db";
 import { eq } from "drizzle-orm";
+import { agendaSeguimiento } from "@/lib/convocatoria/servicio";
 import { obtenerRevision, obtenerSegmentos, obtenerSegmentosProceso } from "@/lib/datos";
+import { conexionDe } from "@/lib/google/oauth";
+import { usuarioActual } from "@/lib/google/sesion";
 import { formatoMinuto } from "@/lib/transcripcion/vtt";
 import { BotonValidar } from "./boton-validar";
 
@@ -102,6 +106,8 @@ async function DetalleProceso({ params, searchParams }: PageProps<"/procesos/[co
       }))
     : [];
   const sesionVersion = proceso.sesiones.find((s) => s.id === vigente?.sesionId);
+  const usuario = await usuarioActual();
+  const conexion = vigente && usuario ? await conexionDe(usuario) : null;
 
   return (
     <div className="space-y-6">
@@ -129,6 +135,34 @@ async function DetalleProceso({ params, searchParams }: PageProps<"/procesos/[co
         enCurso={Boolean(enCurso)}
         ultimoError={ultima?.estado === "error" ? ultima.error : null}
       />
+
+      {vigente && (
+        <details className="group rounded-media border border-borde p-5">
+          <summary className="flex cursor-pointer list-none items-center gap-2 font-bold text-titulo">
+            <Icono nombre="calendar-plus" className="text-primario" /> Agendar sesión de seguimiento
+            <span className="ml-1 text-sm font-normal text-texto-suave">en Google Meet, con los pendientes abiertos en la agenda</span>
+            <Icono nombre="arrow-down" className="ml-auto text-primario transition group-open:rotate-180" />
+          </summary>
+          <div className="mt-4">
+            <AgendarReunion
+              codigoArea={area.codigo}
+              entrevistaId={null}
+              tituloInicial={`Seguimiento ${proceso.codigo} · ${proceso.nombre}`}
+              descripcionInicial={await agendaSeguimiento(proceso.id)}
+              invitadosIniciales={conexion ? [conexion.correo] : []}
+              conectado={Boolean(conexion)}
+            />
+            {!conexion && (
+              <Link
+                href={`/areas/${area.codigo}/convocatoria`}
+                className="mt-2 inline-flex items-center gap-1.5 text-sm font-bold text-primario hover:text-primario-hover"
+              >
+                Conectar Google en la convocatoria <Icono nombre="arrow-right" />
+              </Link>
+            )}
+          </div>
+        </details>
+      )}
 
       {vigente ? (
         <>

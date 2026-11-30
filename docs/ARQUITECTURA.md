@@ -53,6 +53,7 @@ Viven en `src/lib/ia/nucleo.ts` y se anteponen a toda llamada a la IA:
 | Revisión | Aceptar, rechazar o corregir cada dato con la transcripción al lado | `src/components/levantamiento/revision.tsx` |
 | Flujo modelado | Genera BPMN 2.0 sin IA, editor bpmn-js, descarga .bpmn y .svg | `src/lib/bpmn`, `src/app/procesos/[codigo]/flujo` |
 | Mapa del área | Relaciones e inconsistencias entre procesos (IA), matrices de roles y sistemas | `src/lib/ia/mapa.ts`, `src/lib/mapa`, `src/app/areas` |
+| Convocatoria | Enlace por correo (Gmail) o WhatsApp, reuniones en Google Meet, historial de envíos; siempre con vista previa y confirmación | `src/lib/convocatoria`, `src/lib/google`, `src/app/areas/[codigo]/convocatoria` |
 | Map, el entrevistador | Guion por cargo (IA), entrevista por enlace con aviso de datos, y la conversación entra como sesión del proceso | `src/lib/ia/entrevista.ts`, `src/lib/entrevista`, `src/app/entrevista/[token]`, `src/app/areas/[codigo]/entrevistas` |
 
 ## 4. Arquitectura técnica
@@ -104,6 +105,7 @@ El levantamiento corre después de responder la petición (`after()` de Next) pa
 
 - Ingreso simulado: toda la app pide usuario y contraseña (por defecto `prueba` / `prueba`, configurables con `MAPEO_USUARIO` y `MAPEO_CLAVE`). La sesión es una cookie `httpOnly` firmada con HMAC que dura 8 horas; `src/proxy.ts` la revisa en cada página y en la API. Es una simulación: el ingreso real de Comfama será con Microsoft Entra ID (sección 5).
 - La única ruta sin ingreso es `/entrevista/[token]`: la persona entrevistada entra con un enlace personal de 32 caracteres aleatorios y cada acción valida el token en el servidor. Sin aceptar el aviso de tratamiento de datos no se guarda nada de la conversación.
+- La convocatoria usa OAuth de Google con la cuenta del analista y solo pide enviar correo (no leerlo) y crear eventos. Los tokens se guardan cifrados (AES-256-GCM) con `MAPEO_CIFRADO_TOKENS`; desconectar revoca el permiso en Google y borra los tokens. Ningún correo ni invitación sale sin vista previa y confirmación.
 - Además, toda acción que crea datos o gasta API (subir transcripción, procesar con IA, integrar el área) exige la clave del piloto (`MAPEO_CLAVE_PILOTO`).
 - Las claves viven solo en variables de entorno; `/api/estado` informa si están configuradas sin mostrarlas.
 - Las transcripciones contienen datos personales de colaboradores: en un despliegue real aplica la política de tratamiento de datos de la organización (en Colombia, Ley 1581 de 2012).

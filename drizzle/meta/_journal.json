@@ -29,6 +29,13 @@
       "when": 1796056562158,
       "tag": "0003_entrevista_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796058990905,
+      "tag": "0004_convocatoria",
+      "breakpoints": true
     }
   ]
 }

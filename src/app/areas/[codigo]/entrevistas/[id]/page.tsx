@@ -1,19 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { headers } from "next/headers";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Icono } from "@/components/icono";
 import { cargarEntrevista, enlaceEntrevista } from "@/lib/entrevista/servicio";
+import { origenActual } from "@/lib/origen";
 import { ESTADO_ENTREVISTA } from "../estados";
 import { CopiarEnlace, EditorGuion } from "./editor";
-
-async function origen() {
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  return `${proto}://${host}`;
-}
 
 async function Detalle({ params }: { params: PageProps<"/areas/[codigo]/entrevistas/[id]">["params"] }) {
   await connection();
@@ -24,7 +17,7 @@ async function Detalle({ params }: { params: PageProps<"/areas/[codigo]/entrevis
   const e = fila.entrevista;
   const estado = ESTADO_ENTREVISTA[e.estado];
   const editable = e.estado === "convocada" && e.mensajes.length === 0;
-  const enlace = enlaceEntrevista(e.token, await origen());
+  const enlace = enlaceEntrevista(e.token, await origenActual());
 
   return (
     <div className="space-y-8">

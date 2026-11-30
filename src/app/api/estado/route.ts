@@ -24,6 +24,8 @@ export async function GET() {
     clavePiloto: Boolean(process.env.MAPEO_CLAVE_PILOTO),
     urlPublica: Boolean(process.env.MAPEO_URL_PUBLICA),
     vozMap: Boolean(process.env.GOOGLE_TTS_API_KEY),
+    googleOauth: Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
+    cifradoTokens: (process.env.MAPEO_CIFRADO_TOKENS?.length ?? 0) >= 32,
     /** true = Postgres en la nube; false = PGlite local. */
     baseDatos: Boolean(urlBaseDatos()),
   });

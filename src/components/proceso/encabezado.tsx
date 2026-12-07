@@ -22,9 +22,9 @@ type Props = {
 /** Título del proceso, sus tres pasos y las pestañas Levantamiento / Flujo modelado / Mapa del área. */
 export function EncabezadoProceso({ proceso, areaCodigo, sesiones, activo, acciones }: Props) {
   const pestanas = [
-    { id: "levantamiento", texto: "Levantamiento", href: `/procesos/${proceso.codigo}`, icono: "microphone" },
-    { id: "flujo", texto: "Flujo modelado", href: `/procesos/${proceso.codigo}/flujo`, icono: "code-branch" },
-    { id: "mapa", texto: "Mapa del área", href: `/areas/${areaCodigo}`, icono: "sitemap" },
+    { id: "levantamiento", texto: "Levantamiento", corto: "Levantamiento", href: `/procesos/${proceso.codigo}`, icono: "microphone" },
+    { id: "flujo", texto: "Flujo modelado", corto: "Flujo", href: `/procesos/${proceso.codigo}/flujo`, icono: "code-branch" },
+    { id: "mapa", texto: "Mapa del área", corto: "Mapa", href: `/areas/${areaCodigo}`, icono: "sitemap" },
   ];
   return (
     <div className="space-y-4">
@@ -48,11 +48,13 @@ export function EncabezadoProceso({ proceso, areaCodigo, sesiones, activo, accio
             key={p.id}
             href={p.href}
             aria-current={p.id === activo ? "page" : undefined}
-            className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-4 py-3 text-sm font-bold ${
+            className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 sm:px-4 text-sm font-bold ${
               p.id === activo ? "border-primario text-primario" : "border-transparent text-texto-suave hover:text-primario"
             }`}
           >
-            <Icono nombre={p.icono} /> {p.texto}
+            <Icono nombre={p.icono} />
+            <span className="sm:hidden">{p.corto}</span>
+            <span className="hidden sm:inline">{p.texto}</span>
           </Link>
         ))}
       </nav>

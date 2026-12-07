@@ -139,9 +139,14 @@ async function DetalleProceso({ params, searchParams }: PageProps<"/procesos/[co
       {vigente && (
         <details className="group rounded-media border border-borde p-5">
           <summary className="flex cursor-pointer list-none items-center gap-2 font-bold text-titulo">
-            <Icono nombre="calendar-plus" className="text-primario" /> Agendar sesión de seguimiento
-            <span className="ml-1 text-sm font-normal text-texto-suave">en Google Meet, con los pendientes abiertos en la agenda</span>
-            <Icono nombre="arrow-down" className="ml-auto text-primario transition group-open:rotate-180" />
+            <Icono nombre="calendar-plus" className="text-primario" />
+            <span className="min-w-0 flex-1">
+              Agendar sesión de seguimiento
+              <span className="block text-sm font-normal text-texto-suave sm:ml-1 sm:inline">
+                en Google Meet, con los pendientes abiertos en la agenda
+              </span>
+            </span>
+            <Icono nombre="arrow-down" className="text-primario transition group-open:rotate-180" />
           </summary>
           <div className="mt-4">
             <AgendarReunion

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { BotonEnviar } from "@/components/boton-enviar";
 import { Icono } from "@/components/icono";
 import { cargarConvocatoria } from "@/lib/convocatoria/servicio";
 import { enlaceEntrevista } from "@/lib/entrevista/servicio";
@@ -73,9 +74,12 @@ async function Convocatoria({ params, searchParams }: Pick<PageProps<"/areas/[co
               Correos y reuniones salen de <strong>{google.correo}</strong>.
             </p>
             <form action={desconectarGoogle}>
-              <button type="submit" className="h-10 rounded-full border border-primario px-4 text-sm font-bold text-primario hover:bg-primario-suave">
+              <BotonEnviar
+                enviando="Desconectando…"
+                className="h-10 rounded-full border border-primario px-4 text-sm font-bold text-primario hover:bg-primario-suave"
+              >
                 Desconectar
-              </button>
+              </BotonEnviar>
             </form>
           </>
         ) : (

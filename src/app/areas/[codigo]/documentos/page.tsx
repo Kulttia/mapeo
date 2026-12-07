@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { BotonEnviar } from "@/components/boton-enviar";
 import { Icono } from "@/components/icono";
 import { TIPOS_DOCUMENTO, type TipoDocumento } from "@/lib/documentos/tipos";
 import { cargarDocumentos } from "@/lib/documentos/servicio";
@@ -46,9 +47,12 @@ async function Documentos({ params }: { params: PageProps<"/areas/[codigo]/docum
                   </span>
                   <p className="min-w-0 flex-1 font-bold text-titulo">{d.titulo}</p>
                   <form action={marcarVigencia.bind(null, area.codigo, d.id, !d.vigente)}>
-                    <button type="submit" className="h-9 rounded-full border border-primario px-4 text-sm font-bold text-primario hover:bg-primario-suave">
+                    <BotonEnviar
+                      enviando="Guardando…"
+                      className="h-9 rounded-full border border-primario px-4 text-sm font-bold text-primario hover:bg-primario-suave"
+                    >
                       {d.vigente ? "Marcar no vigente" : "Marcar vigente"}
-                    </button>
+                    </BotonEnviar>
                   </form>
                 </div>
                 <p className="text-sm text-texto-suave">

@@ -34,6 +34,8 @@ async function Convocatoria({ params, searchParams }: Pick<PageProps<"/areas/[co
   const origen = await origenActual();
   const aviso = typeof avisoGoogle === "string" ? AVISO_GOOGLE[avisoGoogle] : undefined;
   const sinResponder = personas.filter((p) => p.estado && p.estado !== "completada").length;
+  const completadas = personas.filter((p) => p.estado === "completada").length;
+  const cuenta = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
   return (
     <div className="space-y-10">
@@ -48,7 +50,8 @@ async function Convocatoria({ params, searchParams }: Pick<PageProps<"/areas/[co
           sin que veas destinatarios y contenido y confirmes.
         </p>
         <p className="text-sm text-texto-suave">
-          {personas.length} personas · {personas.filter((p) => p.estado === "completada").length} completadas · {sinResponder} sin terminar ·{" "}
+          {cuenta(personas.length, "persona", "personas")} · {cuenta(completadas, "completada", "completadas")} ·{" "}
+          {sinResponder} sin terminar ·{" "}
           <Link href={`/areas/${area.codigo}/entrevistas`} className="font-medium text-primario">
             crear entrevistas
           </Link>
@@ -60,13 +63,13 @@ async function Convocatoria({ params, searchParams }: Pick<PageProps<"/areas/[co
       <section className="flex flex-wrap items-center gap-3 rounded-media bg-lavanda p-5">
         <Icono nombre="envelope-open" className="text-xl text-primario" />
         {!google.configurado ? (
-          <p className="flex-1 text-sm text-texto-suave">
+          <p className="min-w-56 flex-1 text-sm text-texto-suave">
             Gmail y Calendar no están configurados en este entorno (faltan GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET o
             MAPEO_CIFRADO_TOKENS). WhatsApp sí funciona.
           </p>
         ) : google.correo ? (
           <>
-            <p className="flex-1 text-sm">
+            <p className="min-w-56 flex-1 text-sm">
               Correos y reuniones salen de <strong>{google.correo}</strong>.
             </p>
             <form action={desconectarGoogle}>
@@ -77,7 +80,7 @@ async function Convocatoria({ params, searchParams }: Pick<PageProps<"/areas/[co
           </>
         ) : (
           <>
-            <p className="flex-1 text-sm text-texto-suave">
+            <p className="min-w-56 flex-1 text-sm text-texto-suave">
               Conecta tu cuenta de Google para enviar correos y crear reuniones. Mapeo solo pide enviar correo (no leerlo) y
               crear eventos.
             </p>

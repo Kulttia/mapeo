@@ -1,6 +1,6 @@
 import { leerXmlDocx, lineasDeDocumentXml } from "../transcripcion/docx";
 
-/** Lee el texto de manuales, formatos y normas del área. No se guarda el archivo, solo su texto. */
+/** Lee el texto de manuales, formatos y normas del área (el archivo original se guarda aparte, en `documento.contenido`). */
 
 export const MAX_BYTES_DOCUMENTO = 4 * 1024 * 1024;
 import { TIPOS_DOCUMENTO, type TipoDocumento } from "./tipos";

@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { BotonEnviar } from "@/components/boton-enviar";
 import { Icono } from "@/components/icono";
+import { tamanoLegible } from "@/lib/documentos/repositorio";
 import { TIPOS_DOCUMENTO, type TipoDocumento } from "@/lib/documentos/tipos";
 import { cargarDocumentos } from "@/lib/documentos/servicio";
 import { marcarVigencia } from "./acciones";
@@ -29,6 +30,12 @@ async function Documentos({ params }: { params: PageProps<"/areas/[codigo]/docum
           entrevistas de Map: así Map no pregunta lo que ya está escrito y la IA muestra dónde lo escrito no coincide con lo
           que se hace.
         </p>
+        <Link
+          href={`/areas/${area.codigo}/repositorio`}
+          className="inline-flex h-11 items-center gap-2 rounded-full border border-primario px-5 text-sm font-bold text-primario hover:bg-primario-suave"
+        >
+          <Icono nombre="file-archive" /> Repositorio del área
+        </Link>
       </div>
 
       <FormularioDocumento codigo={area.codigo} />
@@ -56,10 +63,19 @@ async function Documentos({ params }: { params: PageProps<"/areas/[codigo]/docum
                   </form>
                 </div>
                 <p className="text-sm text-texto-suave">
-                  {d.archivo} · {(d.textoExtraido ?? "").length.toLocaleString("es-CO")} caracteres
+                  {d.archivo}
+                  {d.conArchivo && ` · ${tamanoLegible(d.tamano)}`} · {(d.textoExtraido ?? "").length.toLocaleString("es-CO")} caracteres
                   {d.vigenteDesde && ` · vigente desde ${d.vigenteDesde.toLocaleDateString("es-CO", { dateStyle: "medium", timeZone: "America/Bogota" })}`}
                   {!d.vigente && " · no vigente (la IA no lo usa)"}
                 </p>
+                {d.conArchivo && (
+                  <a
+                    href={`/areas/${area.codigo}/repositorio/documentos/${d.id}`}
+                    className="inline-flex items-center gap-1.5 text-sm font-bold text-primario hover:text-primario-hover"
+                  >
+                    <Icono nombre="download" /> Descargar el archivo
+                  </a>
+                )}
                 <details>
                   <summary className="cursor-pointer text-sm font-medium text-primario">Ver el texto extraído</summary>
                   <pre className="mt-2 max-h-80 overflow-y-auto rounded-lg bg-lavanda p-3 font-sans text-sm whitespace-pre-wrap">{d.textoExtraido}</pre>

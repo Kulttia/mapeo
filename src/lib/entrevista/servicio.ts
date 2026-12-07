@@ -126,9 +126,16 @@ export async function actualizarGuion(id: string, guion: GuionEntrevista, usuari
 export async function cargarPorToken(token: string) {
   if (!tokenValido(token)) return null;
   const [fila] = await db
-    .select({ entrevista, persona, cargo: cargo.nombre, proceso: { codigo: proceso.codigo, nombre: proceso.nombre } })
+    .select({
+      entrevista,
+      persona,
+      area: area.codigo,
+      cargo: cargo.nombre,
+      proceso: { codigo: proceso.codigo, nombre: proceso.nombre },
+    })
     .from(entrevista)
     .innerJoin(persona, eq(entrevista.personaId, persona.id))
+    .innerJoin(area, eq(persona.areaId, area.id))
     .leftJoin(cargo, eq(persona.cargoId, cargo.id))
     .leftJoin(proceso, eq(entrevista.procesoId, proceso.id))
     .where(eq(entrevista.token, token));

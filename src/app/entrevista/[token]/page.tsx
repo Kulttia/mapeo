@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Image from "next/image";
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Icono } from "@/components/icono";
 import { cargarPorToken } from "@/lib/entrevista/servicio";
+import { COOKIE_SESION, verificarToken } from "@/lib/sesion";
 import { hayVoz } from "@/lib/voz/proveedor";
 import { Bienvenida } from "./bienvenida";
 import { Conversacion } from "./conversacion";
@@ -12,14 +15,54 @@ export const metadata: Metadata = { title: "Entrevista con Map · Comfama", robo
 
 export const maxDuration = 120;
 
-function Aviso({ icono, titulo, children }: { icono: string; titulo: string; children: React.ReactNode }) {
+const BOTON =
+  "inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primario px-6 text-sm font-bold text-white hover:bg-primario-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primario";
+
+/**
+ * Salida de las pantallas finales. La persona entrevistada no tiene cuenta en Mapeo: nunca la
+ * mandamos a una pantalla de ingreso. Si quien mira es un analista con sesión (probando el
+ * enlace), le ofrecemos volver a Mapeo.
+ */
+async function Salida({ volverA }: { volverA: string }) {
+  const analista = await verificarToken((await cookies()).get(COOKIE_SESION)?.value);
+  if (analista) {
+    return (
+      <Link href={volverA} className={BOTON}>
+        <Icono nombre="arrow-left" /> Volver a Mapeo
+      </Link>
+    );
+  }
   return (
-    <div className="mx-auto max-w-lg space-y-4 rounded-media bg-lavanda p-8 text-center">
+    <>
+      <a href="https://www.comfama.com" className={BOTON}>
+        Ir a comfama.com <Icono nombre="external-link-alt" />
+      </a>
+      <p className="text-sm text-texto-suave">O simplemente cierra esta pestaña.</p>
+    </>
+  );
+}
+
+function Aviso({
+  icono,
+  titulo,
+  volverA,
+  children,
+}: {
+  icono: string;
+  titulo: string;
+  volverA: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="mx-auto max-w-lg space-y-4 rounded-media bg-lavanda p-6 text-center sm:p-8">
       <span className="mx-auto grid size-14 place-items-center rounded-full bg-primario-suave text-2xl text-primario">
         <Icono nombre={icono} />
       </span>
       <h1 className="text-2xl font-bold text-titulo">{titulo}</h1>
       <div className="space-y-2 text-texto-suave">{children}</div>
+      <div className="flex flex-col items-center gap-3 pt-2">
+        <Salida volverA={volverA} />
+      </div>
     </div>
   );
 }
@@ -31,23 +74,23 @@ async function Entrevista({ params }: { params: PageProps<"/entrevista/[token]">
 
   if (!c) {
     return (
-      <Aviso icono="unlink" titulo="Este enlace no funciona">
+      <Aviso icono="unlink" titulo="Este enlace no funciona" volverA="/">
         <p>Revisa que lo hayas copiado completo o pide uno nuevo a quien te invitó.</p>
       </Aviso>
     );
   }
+  const volverA = `/areas/${c.area}/entrevistas/${c.entrevista.id}`;
   if (c.pantalla === "vencida") {
     return (
-      <Aviso icono="clock" titulo="Este enlace venció">
+      <Aviso icono="clock" titulo="Este enlace venció" volverA={volverA}>
         <p>Si todavía quieres participar, pide un enlace nuevo a quien te invitó.</p>
       </Aviso>
     );
   }
   if (c.pantalla === "completada") {
     return (
-      <Aviso icono="check-circle" titulo="¡Gracias por tu tiempo!">
+      <Aviso icono="check-circle" titulo="¡Gracias por tu tiempo!" volverA={volverA}>
         <p>Tu entrevista quedó guardada. El equipo de Excelencia Operativa la revisa y, si hace falta, te busca para aclarar algo.</p>
-        <p>Ya puedes cerrar esta página.</p>
       </Aviso>
     );
   }

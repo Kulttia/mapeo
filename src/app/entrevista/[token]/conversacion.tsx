@@ -224,9 +224,16 @@ export function Conversacion({
       <div className="sticky bottom-0 space-y-2 border-t border-borde bg-pagina pt-3 pb-2">
         {voz.soportado && (
           <p className="text-xs text-texto-suave">
-            {voz.escuchando
-              ? "Te escucho. Toca el micrófono (o la barra espaciadora) cuando termines y se envía."
-              : "Toca el micrófono para hablar, usa la barra espaciadora o escribe."}
+            {voz.escuchando ? (
+              <>
+                Te escucho. Toca el micrófono<span className="hidden sm:inline"> (o la barra espaciadora)</span> cuando
+                termines y se envía.
+              </>
+            ) : (
+              <>
+                Toca el micrófono para hablar<span className="hidden sm:inline">, usa la barra espaciadora</span> o escribe.
+              </>
+            )}
           </p>
         )}
         <form ref={formulario} action={mandar} className="space-y-2">

@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { Icono } from "@/components/icono";
 import { DiagramaArea } from "@/components/mapa/diagrama-area";
+import { SelectorVista } from "@/components/mapa/selector-vista";
 import { TIPOS_INCONSISTENCIA } from "@/lib/ia/mapa";
 import { agruparPorOla, fuente, IMPACTOS, RECOMENDACIONES } from "@/lib/mapa/oportunidades";
 import { cargarArea, matriz } from "@/lib/mapa/servicio";
@@ -129,7 +130,10 @@ async function MapaArea({ params }: PageProps<"/areas/[codigo]">) {
       )}
 
       <section className="space-y-3">
-        <h2 className="text-[23px] leading-[30px] font-bold text-titulo">Cómo se conectan los procesos</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-[23px] leading-[30px] font-bold text-titulo">Cómo se conectan los procesos</h2>
+          <SelectorVista codigo={area.codigo} actual="flujo" />
+        </div>
         <DiagramaArea
           procesos={procesos.map((p) => ({
             codigo: p.codigo,

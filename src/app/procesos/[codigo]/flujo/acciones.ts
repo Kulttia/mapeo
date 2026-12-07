@@ -1,5 +1,6 @@
 "use server";
 
+import { exigirSesion } from "@/lib/autorizacion";
 import { eq } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { db, schema } from "@/db";
@@ -14,6 +15,7 @@ async function procesoPorCodigo(codigo: string) {
 export type EstadoFlujo = { error?: string } | null;
 
 export async function generarFlujo(codigo: string): Promise<EstadoFlujo> {
+  await exigirSesion();
   try {
     await generarModelo(await procesoPorCodigo(codigo));
   } catch (err) {
@@ -25,6 +27,8 @@ export async function generarFlujo(codigo: string): Promise<EstadoFlujo> {
 
 /** Guarda lo que la persona ajustó en el editor como una versión nueva. */
 export async function guardarFlujo(codigo: string, xml: string): Promise<EstadoFlujo> {
+  await exigirSesion();
+  if (typeof xml !== "string") return { error: "El diagrama no es BPMN válido." };
   if (!xml.includes("bpmn:definitions") && !xml.includes("<definitions")) return { error: "El diagrama no es BPMN válido." };
   if (xml.length > 2_000_000) return { error: "El diagrama es demasiado grande." };
   await guardarModelo(await procesoPorCodigo(codigo), xml, "en_revision", "editar_bpmn");
@@ -33,6 +37,8 @@ export async function guardarFlujo(codigo: string, xml: string): Promise<EstadoF
 }
 
 export async function validarFlujo(codigo: string, validado: boolean) {
+  await exigirSesion();
+  if (typeof validado !== "boolean") throw new Error("Valor inválido.");
   const p = await procesoPorCodigo(codigo);
   const m = await modeloVigente(p.id);
   if (!m) return;

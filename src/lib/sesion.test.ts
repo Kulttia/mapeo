@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { crearToken, credencialesValidas, destinoSeguro, verificarToken } from "./sesion";
+import { crearToken, credencialesValidas, destinoSeguro, secretoSesion, verificarToken } from "./sesion";
 
 describe("sesión del piloto", () => {
   it("acepta prueba/prueba por defecto y rechaza otras", () => {
@@ -25,5 +25,19 @@ describe("sesión del piloto", () => {
     expect(destinoSeguro("//evil.com")).toBe("/");
     expect(destinoSeguro("https://evil.com")).toBe("/");
     expect(destinoSeguro(undefined)).toBe("/");
+  });
+
+  it("no se deja engañar con tabs, saltos de línea ni barras invertidas", () => {
+    expect(destinoSeguro("/\t/evil.example")).toBe("/");
+    expect(destinoSeguro("/\n/evil.example")).toBe("/");
+    expect(destinoSeguro("/\\evil.example")).toBe("/");
+    expect(destinoSeguro("/areas/FIN?x=1#y")).toBe("/areas/FIN?x=1#y");
+  });
+
+  it("en Vercel nunca usa el secreto de desarrollo", () => {
+    expect(secretoSesion({ VERCEL: "1" })).toBeNull();
+    expect(secretoSesion({ VERCEL: "1", MAPEO_CLAVE_PILOTO: "clave" })).toBe("clave");
+    expect(secretoSesion({ VERCEL: "1", MAPEO_SECRETO_SESION: "s", MAPEO_CLAVE_PILOTO: "clave" })).toBe("s");
+    expect(secretoSesion({})).toBe("mapeo-desarrollo-local");
   });
 });

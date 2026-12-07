@@ -1,12 +1,6 @@
-import { cookies } from "next/headers";
-import { COOKIE_SESION, verificarToken } from "@/lib/sesion";
+export { usuarioActual } from "@/lib/autorizacion";
 
 export const COOKIE_ESTADO_GOOGLE = "mapeo_google_estado";
-
-/** Usuario de Mapeo de la petición actual (la sesión la exige el proxy). */
-export async function usuarioActual() {
-  return (await verificarToken((await cookies()).get(COOKIE_SESION)?.value)) ?? null;
-}
 
 /** Origen público de la petición, para armar URL de retorno y enlaces. */
 export function origenDe(request: Request) {

@@ -14,14 +14,22 @@ export function credencialesPiloto() {
   };
 }
 
-function secreto() {
-  return process.env.MAPEO_SECRETO_SESION || process.env.MAPEO_CLAVE_PILOTO || "mapeo-desarrollo-local";
+/**
+ * Secreto para firmar la cookie. En Vercel nunca se usa el valor de desarrollo (es público):
+ * sin MAPEO_SECRETO_SESION ni MAPEO_CLAVE_PILOTO no se puede iniciar sesión.
+ */
+export function secretoSesion(env: Record<string, string | undefined> = process.env) {
+  if (env.MAPEO_SECRETO_SESION) return env.MAPEO_SECRETO_SESION;
+  if (env.MAPEO_CLAVE_PILOTO) return env.MAPEO_CLAVE_PILOTO;
+  return env.VERCEL ? null : "mapeo-desarrollo-local";
 }
 
 async function firmar(texto: string) {
+  const s = secretoSesion();
+  if (!s) throw new Error("Falta MAPEO_SECRETO_SESION en este entorno.");
   const llave = await crypto.subtle.importKey(
     "raw",
-    new TextEncoder().encode(secreto()),
+    new TextEncoder().encode(s),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"],
@@ -49,6 +57,7 @@ export async function verificarToken(token: string | undefined, ahora = Date.now
   const partes = token.split(".");
   if (partes.length !== 3) return null;
   const [usuario, vence, firma] = partes;
+  if (!secretoSesion()) return null;
   if (!iguales(firma, await firmar(`${usuario}.${vence}`))) return null;
   if (Number(vence) * 1000 < ahora) return null;
   return decodeURIComponent(usuario);
@@ -59,9 +68,14 @@ export function credencialesValidas(usuario: string, clave: string) {
   return iguales(usuario.trim().toLowerCase(), esperadas.usuario.toLowerCase()) && iguales(clave, esperadas.clave);
 }
 
-/** Solo rutas internas, para no redirigir a otro sitio. */
+/**
+ * Solo rutas internas, para no redirigir a otro sitio. Rechaza caracteres de control y barras
+ * invertidas (los navegadores quitan tabs y saltos: "/\t/otro.com" terminaría en "//otro.com")
+ * y confirma con URL que el destino se quede en el mismo origen.
+ */
 export function destinoSeguro(desde: unknown) {
-  return typeof desde === "string" && desde.startsWith("/") && !desde.startsWith("//") && !desde.startsWith("/\\")
-    ? desde
-    : "/";
+  if (typeof desde !== "string" || !desde.startsWith("/") || desde.startsWith("//")) return "/";
+  if (/[\u0000-\u001f\u007f\\]/.test(desde)) return "/";
+  const u = new URL(desde, "http://interno");
+  return u.origin === "http://interno" ? u.pathname + u.search + u.hash : "/";
 }

@@ -1,5 +1,6 @@
 "use server";
 
+import { exigirSesion } from "@/lib/autorizacion";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
@@ -18,6 +19,7 @@ async function usuarioActual() {
 
 /** Crea la persona y su entrevista; la IA propone el guion. Gasta API: pide la clave del piloto. */
 export async function nuevaEntrevista(codigoArea: string, _prev: EstadoAnalista, form: FormData): Promise<EstadoAnalista> {
+  await exigirSesion();
   const errorClave = verificarClavePiloto(form.get("clave"));
   if (errorClave) return { error: errorClave };
   if (!process.env.ANTHROPIC_API_KEY) return { error: "Falta ANTHROPIC_API_KEY en este entorno." };
@@ -42,6 +44,7 @@ export async function nuevaEntrevista(codigoArea: string, _prev: EstadoAnalista,
 }
 
 export async function guardarGuion(id: string, _prev: EstadoAnalista, form: FormData): Promise<EstadoAnalista> {
+  await exigirSesion();
   const errorClave = verificarClavePiloto(form.get("clave"));
   if (errorClave) return { error: errorClave };
 

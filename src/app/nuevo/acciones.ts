@@ -1,5 +1,6 @@
 "use server";
 
+import { exigirSesion } from "@/lib/autorizacion";
 import { and, desc, eq, like } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
@@ -43,6 +44,7 @@ async function codigoProceso(codigoArea: string) {
  * y, si se pidió, lanza la IA de inmediato.
  */
 export async function subirTranscripcion(_prev: EstadoSubida, form: FormData): Promise<EstadoSubida> {
+  await exigirSesion();
   const errorClave = verificarClavePiloto(form.get("clave"));
   if (errorClave) return { error: errorClave };
 

@@ -2,13 +2,16 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { COOKIE_SESION, DURACION_SESION_S, crearToken, credencialesValidas, destinoSeguro } from "@/lib/sesion";
+import { COOKIE_SESION, DURACION_SESION_S, crearToken, credencialesValidas, destinoSeguro, secretoSesion } from "@/lib/sesion";
 
 export type EstadoIngreso = { error: string; usuario: string } | null;
 
 export async function ingresar(_: EstadoIngreso, datos: FormData): Promise<EstadoIngreso> {
   const usuario = String(datos.get("usuario") ?? "");
   const clave = String(datos.get("clave") ?? "");
+  if (!secretoSesion()) {
+    return { error: "El ingreso no está configurado en este entorno (falta MAPEO_SECRETO_SESION).", usuario };
+  }
   if (!credencialesValidas(usuario, clave)) {
     return { error: "El usuario o la contraseña no coinciden. Revisa e intenta de nuevo.", usuario };
   }

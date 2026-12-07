@@ -1,5 +1,6 @@
 "use server";
 
+import { exigirSesion } from "@/lib/autorizacion";
 import { eq } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { db, schema } from "@/db";
@@ -17,13 +18,14 @@ async function areaPorCodigo(codigo: string) {
 }
 
 export async function subir(codigo: string, _prev: EstadoDocumento, form: FormData): Promise<EstadoDocumento> {
+  await exigirSesion();
   const errorClave = verificarClavePiloto(form.get("clave"));
   if (errorClave) return { error: errorClave };
 
   const archivo = form.get("archivo");
   if (!(archivo instanceof File) || !archivo.size) return { error: "Elige el archivo." };
   const tipo = String(form.get("tipo") ?? "");
-  if (!(tipo in TIPOS_DOCUMENTO)) return { error: "Elige el tipo de documento." };
+  if (!Object.hasOwn(TIPOS_DOCUMENTO, tipo)) return { error: "Elige el tipo de documento." };
   const titulo = String(form.get("titulo") ?? "").trim() || archivo.name.replace(/\.[^.]+$/, "");
   const fecha = String(form.get("vigenteDesde") ?? "");
   if (fecha && !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return { error: "La fecha no es válida." };
@@ -47,6 +49,7 @@ export async function subir(codigo: string, _prev: EstadoDocumento, form: FormDa
 }
 
 export async function marcarVigencia(codigo: string, id: string, vigente: boolean) {
+  await exigirSesion();
   const a = await areaPorCodigo(codigo);
   await cambiarVigencia({ id, areaId: a.id, vigente, usuario: await usuarioActual() });
   refresh();

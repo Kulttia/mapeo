@@ -1,5 +1,6 @@
 "use server";
 
+import { exigirSesion } from "@/lib/autorizacion";
 import { eq } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { db, schema } from "@/db";
@@ -30,6 +31,7 @@ async function exigirUsuario() {
 }
 
 export async function guardarContacto(codigo: string, personaId: string, _prev: EstadoConvocatoria, form: FormData): Promise<EstadoConvocatoria> {
+  await exigirSesion();
   try {
     const a = await areaPorCodigo(codigo);
     await actualizarContacto({ personaId, areaId: a.id, correo: texto(form, "correo"), telefono: texto(form, "telefono"), usuario: await usuarioActual() });
@@ -42,6 +44,7 @@ export async function guardarContacto(codigo: string, personaId: string, _prev: 
 
 /** Propone el texto del correo con IA. No envía nada. */
 export async function redactar(codigo: string, entrevistaId: string, _prev: EstadoConvocatoria, form: FormData): Promise<EstadoConvocatoria> {
+  await exigirSesion();
   const errorClave = verificarClavePiloto(form.get("clave"));
   if (errorClave) return { error: errorClave };
   if (!process.env.ANTHROPIC_API_KEY) return { error: "Falta ANTHROPIC_API_KEY en este entorno." };
@@ -68,6 +71,7 @@ export async function redactar(codigo: string, entrevistaId: string, _prev: Esta
 }
 
 export async function enviarCorreoConfirmado(codigo: string, entrevistaId: string, _prev: EstadoConvocatoria, form: FormData): Promise<EstadoConvocatoria> {
+  await exigirSesion();
   if (!confirmado(form)) return { error: SIN_CONFIRMAR };
   try {
     const a = await areaPorCodigo(codigo);
@@ -87,6 +91,7 @@ export async function enviarCorreoConfirmado(codigo: string, entrevistaId: strin
 }
 
 export async function marcarWhatsapp(codigo: string, entrevistaId: string, celular: string) {
+  await exigirSesion();
   try {
     const a = await areaPorCodigo(codigo);
     await registrarWhatsapp({ usuario: await usuarioActual(), areaId: a.id, entrevistaId, celular });
@@ -97,6 +102,7 @@ export async function marcarWhatsapp(codigo: string, entrevistaId: string, celul
 }
 
 export async function agendarConfirmado(codigo: string, entrevistaId: string | null, _prev: EstadoConvocatoria, form: FormData): Promise<EstadoConvocatoria> {
+  await exigirSesion();
   if (!confirmado(form)) return { error: SIN_CONFIRMAR };
   try {
     const a = await areaPorCodigo(codigo);
@@ -119,6 +125,7 @@ export async function agendarConfirmado(codigo: string, entrevistaId: string | n
 }
 
 export async function desconectarGoogle() {
+  await exigirSesion();
   const u = await usuarioActual();
   if (u) await desconectar(u);
   refresh();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MensajeEntrevista } from "@/db/schema";
-import { armarSegmentos, crearToken, LIMITES, pantallaEntrevista, primerMensaje, revisarRespuesta, tokenValido } from "./reglas";
+import { armarSegmentos, crearToken, LIMITES, pantallaEntrevista, primerMensaje, revisarRespuesta, soloLaPregunta, tokenValido } from "./reglas";
 
 const m = (rol: "map" | "persona", texto: string, en: string, cierre?: boolean): MensajeEntrevista => ({ rol, texto, en, cierre });
 
@@ -88,5 +88,24 @@ describe("vigencia del enlace", () => {
     expect(pantallaEntrevista({ ...base, ahora: creado.getTime() + (LIMITES.diasVigencia - 1) * 86_400_000 })).toBe("conversacion");
     expect(pantallaEntrevista({ ...base, ahora: creado.getTime() + (LIMITES.diasVigencia + 1) * 86_400_000 })).toBe("vencida");
     expect(pantallaEntrevista({ ...base, estado: "completada", ahora: Date.UTC(2030, 0, 1) })).toBe("completada");
+  });
+});
+
+describe("pausa", () => {
+  it("si el último mensaje es la pausa, al volver se ve la pantalla de pausa", () => {
+    const mensajes = [m("map", "¿Cómo empieza tu día?", "2026-11-30T10:00:00Z"), { ...m("map", "Listo, dejamos aquí.", "2026-11-30T10:05:00Z"), pausa: true }];
+    expect(pantallaEntrevista({ estado: "en_curso", consentido: true, mensajes })).toBe("pausada");
+  });
+});
+
+describe("soloLaPregunta", () => {
+  it("quita el comentario previo y deja la pregunta", () => {
+    expect(soloLaPregunta("Gracias, ya veo la captura. ¿Quién deja esas partidas pendientes?")).toBe("¿Quién deja esas partidas pendientes?");
+  });
+  it("conserva la frase que introduce la pregunta cuando va en la misma oración", () => {
+    expect(soloLaPregunta("Entiendo. Y cuando llega la factura, ¿quién la revisa?")).toBe("Y cuando llega la factura, ¿quién la revisa?");
+  });
+  it("deja igual un texto sin pregunta", () => {
+    expect(soloLaPregunta("Cuéntame más sobre eso.")).toBe("Cuéntame más sobre eso.");
   });
 });

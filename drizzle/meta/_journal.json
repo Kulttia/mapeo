@@ -43,6 +43,13 @@
       "when": 1796060675432,
       "tag": "0005_documentos_vigencia",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796656865510,
+      "tag": "0006_adjuntos_y_pausa",
+      "breakpoints": true
     }
   ]
 }

@@ -10,6 +10,7 @@ import { COOKIE_SESION, verificarToken } from "@/lib/sesion";
 import { hayVoz } from "@/lib/voz/proveedor";
 import { Bienvenida } from "./bienvenida";
 import { Conversacion } from "./conversacion";
+import { Pausada } from "./pausa";
 
 export const metadata: Metadata = { title: "Entrevista con Map · Comfama", robots: { index: false, follow: false } };
 
@@ -97,12 +98,29 @@ async function Entrevista({ params }: { params: PageProps<"/entrevista/[token]">
   if (c.pantalla === "bienvenida") {
     return <Bienvenida token={token} cargo={c.cargo} proceso={c.proceso.nombre} proposito={c.guion.proposito} />;
   }
+  if (c.pantalla === "pausada") {
+    return (
+      <Pausada
+        token={token}
+        proceso={c.proceso.nombre}
+        retomarEn={c.entrevista.retomarEn?.toISOString() ?? null}
+        mensaje={c.entrevista.mensajes.at(-1)?.texto ?? ""}
+      />
+    );
+  }
   return (
     <Conversacion
       token={token}
       cargo={c.cargo}
       proceso={c.proceso.nombre}
-      mensajes={c.entrevista.mensajes.map(({ rol, texto, cierre }) => ({ rol, texto, cierre: Boolean(cierre) }))}
+      mensajes={c.entrevista.mensajes.map(({ rol, texto, cierre, pideArchivo, sugierePausa, adjuntoId }) => ({
+        rol,
+        texto,
+        cierre: Boolean(cierre),
+        pideArchivo: Boolean(pideArchivo),
+        sugierePausa: Boolean(sugierePausa),
+        adjunto: Boolean(adjuntoId),
+      }))}
       confirmar={c.pantalla === "confirmar"}
       vozDisponible={hayVoz()}
     />

@@ -36,12 +36,30 @@ function extraerJson(texto: string) {
  * Pide a Claude una respuesta que cumpla `esquema`. Usa salidas estructuradas; si la API
  * rechaza el esquema (400), reintenta pidiendo JSON en texto y lo valida con el mismo esquema.
  */
-export async function pedirJson<S extends z.ZodType>(entrada: {
+type EntradaIa<S extends z.ZodType> = {
   esquema: S;
   sistema: string;
   contenido: string;
+  /** Imágenes que acompañan el contenido (p. ej. un pantallazo que adjuntó la persona). */
+  imagenes?: ImagenEntrada[];
   maxTokens: number;
-}): Promise<RespuestaIa<z.infer<S>>> {
+};
+
+export type ImagenEntrada = { mediaType: string; base64: string };
+
+/** Contenido del mensaje: texto solo, o imágenes seguidas del texto. */
+function armarContenido(texto: string, imagenes: ImagenEntrada[] = []): string | Anthropic.ContentBlockParam[] {
+  if (!imagenes.length) return texto;
+  return [
+    ...imagenes.map((i) => ({
+      type: "image" as const,
+      source: { type: "base64" as const, media_type: i.mediaType as "image/png", data: i.base64 },
+    })),
+    { type: "text" as const, text: texto },
+  ];
+}
+
+export async function pedirJson<S extends z.ZodType>(entrada: EntradaIa<S>): Promise<RespuestaIa<z.infer<S>>> {
   try {
     return await intentar(entrada);
   } catch (err) {
@@ -60,12 +78,7 @@ export function esRespuestaCortada(err: unknown) {
   return /se cortó por longitud|Failed to parse structured output|Unterminated string|Unexpected end of JSON/i.test(m);
 }
 
-async function intentar<S extends z.ZodType>(entrada: {
-  esquema: S;
-  sistema: string;
-  contenido: string;
-  maxTokens: number;
-}): Promise<RespuestaIa<z.infer<S>>> {
+async function intentar<S extends z.ZodType>(entrada: EntradaIa<S>): Promise<RespuestaIa<z.infer<S>>> {
   const client = new Anthropic();
   const sistema = [{ type: "text" as const, text: entrada.sistema, cache_control: { type: "ephemeral" as const } }];
 
@@ -76,7 +89,7 @@ async function intentar<S extends z.ZodType>(entrada: {
         max_tokens: entrada.maxTokens,
         system: sistema,
         output_config: { effort: "medium", format: zodOutputFormat(entrada.esquema) },
-        messages: [{ role: "user", content: entrada.contenido }],
+        messages: [{ role: "user", content: armarContenido(entrada.contenido, entrada.imagenes) }],
       })
       .finalMessage();
     revisar(mensaje);
@@ -96,7 +109,10 @@ async function intentar<S extends z.ZodType>(entrada: {
       messages: [
         {
           role: "user",
-          content: `${entrada.contenido}\n\nResponde únicamente con un objeto JSON válido que cumpla este JSON Schema, sin texto adicional:\n${JSON.stringify(z.toJSONSchema(entrada.esquema))}`,
+          content: armarContenido(
+            `${entrada.contenido}\n\nResponde únicamente con un objeto JSON válido que cumpla este JSON Schema, sin texto adicional:\n${JSON.stringify(z.toJSONSchema(entrada.esquema))}`,
+            entrada.imagenes,
+          ),
         },
       ],
     })

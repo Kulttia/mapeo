@@ -278,6 +278,14 @@ export type MensajeEntrevista = {
   en: string;
   /** Mensaje de Map con el resumen final para que la persona lo confirme. */
   cierre?: boolean;
+  /** Mensaje con el que se pausó la entrevista (la persona sigue después). */
+  pausa?: boolean;
+  /** Archivo que la persona adjuntó con este mensaje. */
+  adjuntoId?: string;
+  /** Map pide que la persona adjunte el archivo que mencionó. */
+  pideArchivo?: boolean;
+  /** Map ofrece pausar porque la persona dijo que tiene que irse. */
+  sugierePausa?: boolean;
 };
 
 export const entrevista = pgTable("entrevista", {
@@ -298,6 +306,8 @@ export const entrevista = pgTable("entrevista", {
   tokensSalida: integer("tokens_salida").default(0).notNull(),
   enviadaEn: timestamp("enviada_en", { withTimezone: true }),
   completadaEn: timestamp("completada_en", { withTimezone: true }),
+  /** Cuándo dijo la persona que retomaría una entrevista pausada (opcional). */
+  retomarEn: timestamp("retomar_en", { withTimezone: true }),
   creadoEn: creado(),
 });
 
@@ -307,7 +317,13 @@ export const adjunto = pgTable("adjunto", {
   entrevistaId: uuid("entrevista_id").notNull().references(() => entrevista.id, { onDelete: "cascade" }),
   nombre: text().notNull(),
   tipo: text().notNull(),
+  /** Dónde está el archivo: "base" cuando va en `contenido`. */
   ruta: text().notNull(),
+  tamano: integer().default(0).notNull(),
+  /** El archivo en base64 (máximo 4 MB): en el piloto se guarda en la misma base. */
+  contenido: text(),
+  /** Texto que se pudo leer del archivo (Excel, Word, PDF, texto), para Map y el levantamiento. */
+  textoExtraido: text("texto_extraido"),
   creadoEn: creado(),
 });
 

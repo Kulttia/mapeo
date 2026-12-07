@@ -159,7 +159,12 @@ export async function leerXmlDocx(datos: ArrayBuffer | Uint8Array, max = MAX_XML
   } catch {
     throw new Error("No se pudo abrir el archivo de Word: no parece un .docx válido.");
   }
-  const entrada = zip.file("word/document.xml");
+  return leerEntradaZip(zip, "word/document.xml", max);
+}
+
+/** Lee una entrada de un zip (docx, xlsx) contando lo descomprimido; null si no existe. */
+export async function leerEntradaZip(zip: JSZip, ruta: string, max = MAX_XML_DOCX): Promise<string | null> {
+  const entrada = zip.file(ruta);
   if (!entrada) return null;
   const partes: Uint8Array[] = [];
   let total = 0;
@@ -178,7 +183,7 @@ export async function leerXmlDocx(datos: ArrayBuffer | Uint8Array, max = MAX_XML
         total += trozo.length;
         if (total > max) {
           flujo.pause();
-          rechazar(new Error("El archivo de Word es demasiado grande por dentro."));
+          rechazar(new Error("El archivo es demasiado grande por dentro."));
           return;
         }
         partes.push(trozo);

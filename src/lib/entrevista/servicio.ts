@@ -1,13 +1,14 @@
-import { and, asc, desc, eq, ne, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, ne, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { GuionEntrevista, MensajeEntrevista } from "@/db/schema";
 import { generarGuion, siguienteTurno } from "@/lib/ia/entrevista";
 import { MODELO_IA } from "@/lib/ia/cliente";
 import { contextoDelArea } from "@/lib/documentos/servicio";
 import { fichaVigente } from "@/lib/levantamiento/servicio";
-import { armarSegmentos, crearToken, ErrorVisible, LIMITES, pantallaEntrevista, primerMensaje, revisarRespuesta, tokenValido } from "./reglas";
+import { extensionDe, IMAGENES, nombreSeguro, revisarAdjunto, textoDeAdjunto, tipoAdjunto } from "./adjuntos";
+import { armarSegmentos, crearToken, ErrorVisible, LIMITES, pantallaEntrevista, primerMensaje, revisarRespuesta, soloLaPregunta, tokenValido } from "./reglas";
 
-const { area, cargo, persona, proceso, entrevista, glosario, sesion, transcripcion, segmento, ejecucionIa, auditoria } =
+const { area, cargo, persona, proceso, entrevista, adjunto, glosario, sesion, transcripcion, segmento, ejecucionIa, auditoria } =
   schema;
 
 // Analista ------------------------------------------------------------------
@@ -109,6 +110,24 @@ export async function cargarEntrevista(id: string) {
     .leftJoin(cargo, eq(persona.cargoId, cargo.id))
     .leftJoin(proceso, eq(entrevista.procesoId, proceso.id))
     .where(eq(entrevista.id, id));
+  if (!fila) return null;
+  const archivos = await db
+    .select({ id: adjunto.id, nombre: adjunto.nombre, tipo: adjunto.tipo, tamano: adjunto.tamano })
+    .from(adjunto)
+    .where(eq(adjunto.entrevistaId, id))
+    .orderBy(asc(adjunto.creadoEn));
+  return { ...fila, adjuntos: archivos };
+}
+
+/** Archivo adjunto de una entrevista del área, para que el analista lo descargue. */
+export async function adjuntoParaDescargar(codigoArea: string, entrevistaId: string, adjuntoId: string) {
+  const [fila] = await db
+    .select({ nombre: adjunto.nombre, tipo: adjunto.tipo, contenido: adjunto.contenido })
+    .from(adjunto)
+    .innerJoin(entrevista, eq(adjunto.entrevistaId, entrevista.id))
+    .innerJoin(persona, eq(entrevista.personaId, persona.id))
+    .innerJoin(area, eq(persona.areaId, area.id))
+    .where(and(eq(adjunto.id, adjuntoId), eq(entrevista.id, entrevistaId), eq(area.codigo, codigoArea)));
   return fila ?? null;
 }
 
@@ -201,20 +220,107 @@ export async function responder(token: string, entrada: { texto: string | null; 
     return; // Ya respondió Map; no hay nada que reintentar.
   }
 
+  await turnoDeMap(c, mensajes, { pedirCierre: entrada.pedirCierre });
+}
+
+/** Pide a Map su siguiente mensaje y lo guarda (con el consumo de IA). */
+async function turnoDeMap(
+  c: Cargada,
+  mensajes: MensajeEntrevista[],
+  opciones: { pedirCierre: boolean; adjuntoNuevo?: { nombre: string; texto: string | null; imagen: { mediaType: string; base64: string } | null } },
+) {
+  const archivos = await db
+    .select({ id: adjunto.id, nombre: adjunto.nombre, texto: adjunto.textoExtraido })
+    .from(adjunto)
+    .where(eq(adjunto.entrevistaId, c.entrevista.id))
+    .orderBy(asc(adjunto.creadoEn));
   const r = await siguienteTurno({
     guion: c.guion,
     proceso: c.proceso,
     mensajes: mensajes.map(({ rol, texto }) => ({ rol, texto })),
-    pedirCierre: entrada.pedirCierre,
+    pedirCierre: opciones.pedirCierre,
     documentos: await contextoDelArea(c.persona.areaId),
+    adjuntos: archivos.map((a) => ({ nombre: a.nombre, texto: a.texto })),
+    adjuntoNuevo: opciones.adjuntoNuevo,
   });
   const previos = mensajes.length;
-  mensajes = [...mensajes, { rol: "map", texto: r.datos.mensaje, en: new Date().toISOString(), cierre: r.datos.cierre || undefined }];
+  const nuevo: MensajeEntrevista = { rol: "map", texto: r.datos.mensaje, en: new Date().toISOString() };
+  if (r.datos.cierre) nuevo.cierre = true;
+  if (r.datos.pideArchivo && !r.datos.cierre) nuevo.pideArchivo = true;
+  if (r.datos.sugierePausa && !r.datos.cierre) nuevo.sugierePausa = true;
   await guardarSiNoCambio(c.entrevista.id, previos, {
-    mensajes,
+    mensajes: [...mensajes, nuevo],
     tokensEntrada: sql`${entrevista.tokensEntrada} + ${r.tokensEntrada}`,
     tokensSalida: sql`${entrevista.tokensSalida} + ${r.tokensSalida}`,
   });
+}
+
+/**
+ * La persona adjunta un archivo (Excel, foto, pantallazo, PDF, Word): se guarda, se lee su
+ * texto y Map pregunta por lo que muestra. Las imágenes Map las ve en ese turno.
+ */
+export async function subirAdjunto(token: string, archivo: { nombre: string; tipo: string; datos: Uint8Array }) {
+  const c = await exigir(token, ["conversacion", "confirmar"]);
+  let mensajes = c.entrevista.mensajes;
+  if (mensajes.at(-1)?.rol === "persona") throw new ErrorVisible("Espera a que Map responda antes de adjuntar.");
+  if (mensajes.length >= LIMITES.mensajes || c.entrevista.tokensEntrada + c.entrevista.tokensSalida >= LIMITES.tokens) {
+    throw new ErrorVisible("La entrevista llegó a su límite.");
+  }
+  const [{ total }] = await db.select({ total: count(adjunto.id) }).from(adjunto).where(eq(adjunto.entrevistaId, c.entrevista.id));
+  const nombre = nombreSeguro(archivo.nombre);
+  const problema = revisarAdjunto(nombre, archivo.datos.byteLength, Number(total));
+  if (problema) throw new ErrorVisible(problema);
+
+  let texto: string | null;
+  try {
+    texto = await textoDeAdjunto(nombre, archivo.datos);
+  } catch (err) {
+    throw new ErrorVisible(err instanceof Error ? err.message : "No se pudo leer el archivo.");
+  }
+  const esImagen = tipoAdjunto(nombre) === "imagen";
+  const base64 = Buffer.from(archivo.datos).toString("base64");
+  const mediaType = esImagen ? IMAGENES[extensionDe(nombre) as keyof typeof IMAGENES] : archivo.tipo || "application/octet-stream";
+
+  const [a] = await db
+    .insert(adjunto)
+    .values({ entrevistaId: c.entrevista.id, nombre, tipo: mediaType, ruta: "base", tamano: archivo.datos.byteLength, contenido: base64, textoExtraido: texto })
+    .returning();
+  const previos = mensajes.length;
+  mensajes = [...mensajes, { rol: "persona", texto: `Adjunté el archivo «${nombre}».`, en: new Date().toISOString(), adjuntoId: a.id }];
+  await guardarSiNoCambio(c.entrevista.id, previos, { mensajes });
+  await turnoDeMap(c, mensajes, {
+    pedirCierre: false,
+    adjuntoNuevo: { nombre, texto, imagen: esImagen ? { mediaType, base64 } : null },
+  });
+}
+
+/** Pausa la entrevista: Map se despide y la persona vuelve al mismo enlace cuando pueda. */
+export async function pausar(token: string, retomarEn: Date | null) {
+  const c = await exigir(token, ["conversacion", "confirmar"]);
+  const mensajes = c.entrevista.mensajes;
+  const cuando = retomarEn
+    ? ` Te espero el ${retomarEn.toLocaleString("es-CO", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone: "America/Bogota" }).replace(/\.$/, "")}.`
+    : "";
+  const nuevo: MensajeEntrevista = {
+    rol: "map",
+    texto: `Listo, dejamos aquí. Cuando puedas, vuelve a este mismo enlace y seguimos donde íbamos.${cuando}`,
+    en: new Date().toISOString(),
+    pausa: true,
+  };
+  await guardarSiNoCambio(c.entrevista.id, mensajes.length, { mensajes: [...mensajes, nuevo], retomarEn });
+}
+
+/** Retoma una entrevista pausada: Map saluda y repite la última pregunta que había hecho. */
+export async function retomar(token: string) {
+  const c = await exigir(token, ["pausada"]);
+  const mensajes = c.entrevista.mensajes;
+  const ultimaPregunta = [...mensajes].reverse().find((m) => m.rol === "map" && !m.pausa)?.texto;
+  const nuevo: MensajeEntrevista = {
+    rol: "map",
+    texto: ultimaPregunta ? `Qué bueno que volviste. Seguimos donde íbamos: ${soloLaPregunta(ultimaPregunta)}` : "Qué bueno que volviste. ¿Seguimos?",
+    en: new Date().toISOString(),
+  };
+  await guardarSiNoCambio(c.entrevista.id, mensajes.length, { mensajes: [...mensajes, nuevo], retomarEn: null });
 }
 
 /**
@@ -223,6 +329,7 @@ export async function responder(token: string, entrada: { texto: string | null; 
  */
 type CambiosEntrevista = {
   mensajes: MensajeEntrevista[];
+  retomarEn?: Date | null;
   tokensEntrada?: SQL;
   tokensSalida?: SQL;
 };
@@ -260,7 +367,18 @@ export async function completarEntrevista(token: string) {
 
 async function guardarComoSesion(c: Cargada) {
   const e = c.entrevista;
-  const segmentos = armarSegmentos(e.mensajes, c.cargo);
+  // Lo que se pudo leer de cada archivo adjunto entra a la transcripción, para el levantamiento.
+  const archivos = await db
+    .select({ id: adjunto.id, nombre: adjunto.nombre, texto: adjunto.textoExtraido })
+    .from(adjunto)
+    .where(eq(adjunto.entrevistaId, e.id));
+  const textoArchivo = new Map(archivos.map((a) => [a.id, a]));
+  const conArchivos = e.mensajes.map((m) => {
+    const a = m.adjuntoId ? textoArchivo.get(m.adjuntoId) : undefined;
+    if (!a?.texto) return m;
+    return { ...m, texto: `${m.texto} Contenido del archivo «${a.nombre}»: ${a.texto.slice(0, 4000)}` };
+  });
+  const segmentos = armarSegmentos(conArchivos, c.cargo);
 
   const [ultima] = await db
     .select({ numero: sesion.numero })

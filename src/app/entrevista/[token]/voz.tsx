@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { debeInterrumpir, esEco, palabras, SILENCIO_FIN_MS } from "@/lib/voz/conversacion";
 
 /**
  * Voz en la entrevista: reconocimiento del navegador (Web Speech API, Chrome y Edge) para lo
@@ -166,4 +167,114 @@ export function useLectura(token: string, disponible: boolean) {
   );
 
   return { silenciado, setSilenciado, hablando, error, leer, detener };
+}
+
+/**
+ * Modo conversación (manos libres): el micrófono queda abierto. Cuando la persona hace una
+ * pausa, lo que dijo se envía solo; si habla mientras Map habla, Map se calla (interrupción).
+ * Mientras Map piensa no se escucha, para no mezclar turnos.
+ */
+export function useEscuchaContinua(opciones: {
+  activo: boolean;
+  /** Map está pensando: no se escucha. */
+  bloqueado: boolean;
+  /** Lo que Map está diciendo en voz alta ahora (para no confundir su eco con la persona). */
+  dichoPorMap: string | null;
+  alTerminarFrase: (texto: string) => void;
+  alInterrumpir: () => void;
+}) {
+  const [oyendo, setOyendo] = useState(false);
+  const [parcial, setParcial] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const reconocedor = useRef<Reconocedor | null>(null);
+  const finalRef = useRef("");
+  const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const op = useRef(opciones);
+  const arrancarRef = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    op.current = opciones;
+  });
+
+  const limpiar = useCallback(() => {
+    if (temporizador.current) clearTimeout(temporizador.current);
+    temporizador.current = null;
+    finalRef.current = "";
+    setParcial("");
+  }, []);
+
+  const parar = useCallback(() => {
+    const r = reconocedor.current;
+    reconocedor.current = null;
+    r?.abort();
+    setOyendo(false);
+    limpiar();
+  }, [limpiar]);
+
+  const arrancar = useCallback(() => {
+    const Ctor = constructorReconocedor();
+    if (!Ctor || reconocedor.current) return;
+    const r = new Ctor();
+    r.lang = "es-CO";
+    r.continuous = true;
+    r.interimResults = true;
+    setError(null);
+
+    r.onresult = (e) => {
+      let provisional = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const res = e.results[i];
+        if (res.isFinal) finalRef.current += `${res[0].transcript} `;
+        else provisional += res[0].transcript;
+      }
+      const oido = `${finalRef.current}${provisional}`.trim();
+      const { dichoPorMap, alInterrumpir, alTerminarFrase } = op.current;
+      // Mientras Map habla, solo cuenta si no es su propio eco; si es la persona, Map se calla.
+      if (dichoPorMap) {
+        if (!debeInterrumpir(oido, dichoPorMap)) {
+          if (esEco(oido, dichoPorMap)) limpiar();
+          return;
+        }
+        alInterrumpir();
+      }
+      setParcial(oido);
+      if (temporizador.current) clearTimeout(temporizador.current);
+      temporizador.current = setTimeout(() => {
+        const texto = `${finalRef.current}`.trim() || oido;
+        limpiar();
+        if (palabras(texto).length) alTerminarFrase(texto);
+      }, SILENCIO_FIN_MS);
+    };
+    r.onerror = (e) => {
+      if (e.error === "no-speech" || e.error === "aborted") return;
+      setError(MENSAJE_ERROR[e.error] ?? "El reconocimiento de voz falló. Puedes seguir por texto.");
+      if (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "audio-capture") parar();
+    };
+    // Chrome corta la escucha continua cada tanto: se reabre mientras el modo siga activo.
+    r.onend = () => {
+      if (reconocedor.current !== r) return;
+      reconocedor.current = null;
+      const { activo, bloqueado } = op.current;
+      if (activo && !bloqueado) setTimeout(() => op.current.activo && !op.current.bloqueado && arrancarRef.current(), 250);
+      else setOyendo(false);
+    };
+    reconocedor.current = r;
+    r.start();
+    setOyendo(true);
+  }, [limpiar, parar]);
+
+  useEffect(() => {
+    arrancarRef.current = arrancar;
+  }, [arrancar]);
+
+  // Sincroniza el micrófono (sistema externo) con el modo y con si Map está pensando.
+  useEffect(() => {
+    if (opciones.activo && !opciones.bloqueado) arrancar();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    else parar();
+  }, [opciones.activo, opciones.bloqueado, arrancar, parar]);
+
+  useEffect(() => () => reconocedor.current?.abort(), []);
+
+  return { oyendo, parcial, error };
 }

@@ -8,7 +8,7 @@ import { cargarConvocatoria } from "@/lib/convocatoria/servicio";
 import { enlaceEntrevista } from "@/lib/entrevista/servicio";
 import { usuarioActual } from "@/lib/google/sesion";
 import { origenActual } from "@/lib/origen";
-import { ESTADO_ENTREVISTA } from "../entrevistas/estados";
+import { ESTADO_ENTREVISTA, estadoVisible } from "../entrevistas/estados";
 import { desconectarGoogle } from "./acciones";
 import { AccionesPersona } from "./persona";
 
@@ -103,7 +103,7 @@ async function Convocatoria({ params, searchParams }: Pick<PageProps<"/areas/[co
         {personas.length ? (
           <ul className="divide-y divide-borde rounded-media border border-borde">
             {personas.map((p) => {
-              const estado = p.estado ? ESTADO_ENTREVISTA[p.estado] : null;
+              const estado = p.estado ? ESTADO_ENTREVISTA[estadoVisible({ estado: p.estado, mensajes: p.mensajes })] : null;
               const ultimo = p.envios[0];
               return (
                 <li key={p.personaId} className="space-y-3 p-4">

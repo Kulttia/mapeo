@@ -26,7 +26,7 @@ export function tokenValido(token: string) {
   return /^[A-Za-z0-9_-]{32}$/.test(token);
 }
 
-export type Pantalla = "vencida" | "completada" | "bienvenida" | "conversacion" | "confirmar";
+export type Pantalla = "vencida" | "completada" | "bienvenida" | "conversacion" | "confirmar" | "pausada";
 
 /** Qué ve la persona al abrir el enlace. Si ya había conversación, la retoma donde iba. */
 export function pantallaEntrevista(e: {
@@ -41,7 +41,9 @@ export function pantallaEntrevista(e: {
   const limite = e.creadoEn ? e.creadoEn.getTime() + LIMITES.diasVigencia * 86_400_000 : Infinity;
   if ((e.ahora ?? Date.now()) > limite) return "vencida";
   if (!e.consentido) return "bienvenida";
-  return e.mensajes.at(-1)?.cierre ? "confirmar" : "conversacion";
+  const ultimo = e.mensajes.at(-1);
+  if (ultimo?.pausa) return "pausada";
+  return ultimo?.cierre ? "confirmar" : "conversacion";
 }
 
 /** Revisa lo que escribe la persona antes de guardarlo. Devuelve el texto limpio o un error. */
@@ -84,4 +86,16 @@ export function armarSegmentos(mensajes: MensajeEntrevista[], cargo: string): Se
       texto: m.texto,
     };
   });
+}
+
+/**
+ * Deja solo la parte de pregunta de un turno de Map (desde la primera frase con «¿»),
+ * para repetirla al retomar sin volver a decir el saludo o el comentario previo.
+ */
+export function soloLaPregunta(texto: string): string {
+  const i = texto.indexOf("¿");
+  if (i <= 0) return texto.trim();
+  const antes = texto.slice(0, i);
+  const corte = Math.max(antes.lastIndexOf(". "), antes.lastIndexOf("! "), antes.lastIndexOf(": "));
+  return (corte >= 0 ? texto.slice(corte + 2) : texto).trim();
 }

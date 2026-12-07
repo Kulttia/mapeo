@@ -21,8 +21,8 @@ const nextConfig: NextConfig = {
   // PGlite carga su WASM desde node_modules; empaquetarlo rompe la ruta.
   serverExternalPackages: ["@electric-sql/pglite"],
   partialPrefetching: true,
-  // Transcripciones .docx de reuniones largas superan el 1 MB por defecto; Vercel admite hasta 4,5 MB.
-  experimental: { serverActions: { bodySizeLimit: "4mb" } },
+  // Transcripciones .docx y adjuntos de la entrevista (4 MB) superan el 1 MB por defecto.
+  experimental: { serverActions: { bodySizeLimit: "5mb" } },
   turbopack: {
     rules: {
       "*.css": {

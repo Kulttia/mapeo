@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { Icono } from "@/components/icono";
 import { cargarAreaEntrevistas } from "@/lib/entrevista/servicio";
-import { ESTADO_ENTREVISTA } from "./estados";
+import { ESTADO_ENTREVISTA, estadoVisible } from "./estados";
 import { FormularioEntrevista } from "./formulario";
 
 export const maxDuration = 120;
@@ -46,7 +46,7 @@ async function Entrevistas({ params }: { params: PageProps<"/areas/[codigo]/entr
         {entrevistas.length ? (
           <ul className="divide-y divide-borde rounded-media border border-borde">
             {entrevistas.map((e) => {
-              const estado = ESTADO_ENTREVISTA[e.estado];
+              const estado = ESTADO_ENTREVISTA[estadoVisible(e)];
               const respuestas = e.mensajes.filter((m) => m.rol === "persona").length;
               return (
                 <li key={e.id}>

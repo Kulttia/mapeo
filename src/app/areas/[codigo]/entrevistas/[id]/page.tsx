@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { Icono } from "@/components/icono";
 import { cargarEntrevista, enlaceEntrevista } from "@/lib/entrevista/servicio";
 import { origenActual } from "@/lib/origen";
-import { ESTADO_ENTREVISTA } from "../estados";
+import { ESTADO_ENTREVISTA, estadoVisible } from "../estados";
 import { CopiarEnlace, EditorGuion } from "./editor";
 
 async function Detalle({ params }: { params: PageProps<"/areas/[codigo]/entrevistas/[id]">["params"] }) {
@@ -15,7 +15,7 @@ async function Detalle({ params }: { params: PageProps<"/areas/[codigo]/entrevis
   const fila = await cargarEntrevista(id);
   if (!fila || fila.area !== codigo) notFound();
   const e = fila.entrevista;
-  const estado = ESTADO_ENTREVISTA[e.estado];
+  const estado = ESTADO_ENTREVISTA[estadoVisible(e)];
   const editable = e.estado === "convocada" && e.mensajes.length === 0;
   const enlace = enlaceEntrevista(e.token, await origenActual());
 
@@ -89,6 +89,35 @@ async function Detalle({ params }: { params: PageProps<"/areas/[codigo]/entrevis
               </ol>
             </div>
           )}
+        </section>
+      )}
+
+      {e.retomarEn && estadoVisible(e) === "pausada" && (
+        <p className="rounded-media bg-info-suave p-4 text-sm text-info">
+          <Icono nombre="pause-circle" className="mr-2" />
+          En pausa. La persona dijo que retomaría el{" "}
+          {e.retomarEn.toLocaleString("es-CO", { dateStyle: "full", timeStyle: "short", timeZone: "America/Bogota" }).replace(/\.$/, "")}.
+        </p>
+      )}
+
+      {fila.adjuntos.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-[23px] leading-[30px] font-bold text-titulo">Archivos que adjuntó</h2>
+          <ul className="space-y-2">
+            {fila.adjuntos.map((a) => (
+              <li key={a.id} className="flex flex-wrap items-center gap-3 rounded-baldosa border border-borde p-3 text-sm">
+                <Icono nombre="paperclip" className="text-primario" />
+                <span className="min-w-0 flex-1 font-medium text-titulo">{a.nombre}</span>
+                <span className="text-texto-tenue">{(a.tamano / 1024).toLocaleString("es-CO", { maximumFractionDigits: 0 })} KB</span>
+                <a
+                  href={`/areas/${codigo}/entrevistas/${e.id}/adjuntos/${a.id}`}
+                  className="inline-flex h-9 items-center gap-2 rounded-full border border-primario px-4 font-bold text-primario hover:bg-primario-suave"
+                >
+                  <Icono nombre="arrow-down" /> Descargar
+                </a>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

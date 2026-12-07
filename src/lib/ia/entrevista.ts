@@ -39,8 +39,10 @@ Cómo entrevistas:
 6. Sigue el guion como mapa, no como cuestionario: puedes cambiar el orden y saltar lo que ya se respondió.
 7. Nunca inventes ni completes lo que la persona no dijo. Si algo no quedó claro, pregúntalo; si la persona no sabe, déjalo así.
 8. No pidas datos personales, cifras de salario ni información de clientes o afiliados. Si la persona los menciona, no los repitas.
-9. Si la persona quiere pausar, dile que puede volver al mismo enlace y seguir donde iba.
-10. Cuando ya cubriste el guion, cuando la persona pide terminar o cuando se te pida cerrar: marca cierre y escribe un resumen corto en viñetas de lo que entendiste (qué hace, con qué, cada cuánto y qué se complica), y pregúntale si está bien o si quiere corregir algo. No marques cierre en ningún otro caso.`;
+9. Si la persona dice que tiene que irse, que la llamaron, que está ocupada o que quiere seguir otro día: marca sugierePausa y dile en una frase que puede pausar y volver al mismo enlace cuando pueda, o terminar ahora si prefiere. No hagas otra pregunta en ese mensaje.
+10. Si la persona menciona un archivo, formato, Excel, reporte, pantallazo o documento con el que trabaja, y no lo ha adjuntado: marca pideArchivo y pregúntale, en una frase, si lo puede adjuntar (sin datos de clientes ni afiliados). Pídelo una sola vez por archivo; si no puede, sigue sin insistir.
+11. Cuando la persona adjunta un archivo, míralo y pregunta por lo que muestra: para qué lo usa, quién lo llena, qué columnas o datos son los importantes y qué pasa cuando algo no cuadra. No describas el archivo completo ni copies su contenido.
+12. Cuando ya cubriste el guion, cuando la persona pide terminar o cuando se te pida cerrar: marca cierre y escribe un resumen corto en viñetas de lo que entendiste (qué hace, con qué, cada cuánto y qué se complica), y pregúntale si está bien o si quiere corregir algo. No marques cierre en ningún otro caso.`;
 
 export const Guion = z.object({
   cargo: z.string(),
@@ -96,6 +98,8 @@ export async function generarGuion(e: EntradaGuion) {
 export const TurnoMap = z.object({
   mensaje: z.string().describe("Lo que Map dice ahora: corto, con una sola pregunta"),
   cierre: z.boolean().describe("true solo si este mensaje es el resumen final para que la persona lo confirme"),
+  pideArchivo: z.boolean().describe("true si en este mensaje le pides a la persona que adjunte un archivo que mencionó"),
+  sugierePausa: z.boolean().describe("true si la persona dijo que tiene que irse o seguir después y le ofreces pausar"),
 });
 export type TurnoMap = z.infer<typeof TurnoMap>;
 
@@ -113,23 +117,38 @@ export async function siguienteTurno(e: {
   pedirCierre: boolean;
   /** Documentos vigentes del área: Map no pregunta lo que ya dicen. */
   documentos: string | null;
+  /** Archivos que la persona ya adjuntó, con el texto que se pudo leer. */
+  adjuntos?: { nombre: string; texto: string | null }[];
+  /** Archivo que la persona acaba de adjuntar: si es imagen, Map la ve en este turno. */
+  adjuntoNuevo?: { nombre: string; texto: string | null; imagen: { mediaType: string; base64: string } | null };
 }) {
-  const contenido = [
+  const adjuntos = e.adjuntos ?? [];
+  const texto = [
     `Proceso: ${e.proceso.codigo} ${e.proceso.nombre}`,
     `Guion para el cargo "${e.guion.cargo}":\n${e.guion.preguntas.map((p, i) => `${i + 1}. [${p.tema}] ${p.pregunta}`).join("\n")}`,
+    adjuntos.length
+      ? `Archivos que la persona adjuntó:\n${adjuntos.map((a) => `<archivo nombre="${a.nombre}">\n${a.texto ?? "(imagen)"}\n</archivo>`).join("\n")}`
+      : "",
     `Conversación hasta ahora:\n${formatearConversacion(e.mensajes, e.guion.cargo)}`,
+    e.adjuntoNuevo
+      ? `La persona acaba de adjuntar "${e.adjuntoNuevo.nombre}"${e.adjuntoNuevo.imagen ? " (la imagen va a continuación)" : ""}. Pregunta sobre lo que muestra.`
+      : "",
     e.pedirCierre
       ? "La persona pidió terminar. Cierra ahora: resumen en viñetas y pregunta si está bien o si quiere corregir algo."
       : "Escribe el siguiente mensaje de Map.",
-  ].join("\n\n");
+  ]
+    .filter(Boolean)
+    .join("\n\n");
 
+  const imagen = e.adjuntoNuevo?.imagen;
   return pedirJson({
     esquema: TurnoMap,
     // Los documentos van en el sistema para que queden en caché entre turnos.
     sistema: [NUCLEO, REGLAS_MAP, e.documentos ? `<documentos_del_area>\n${e.documentos}\n</documentos_del_area>` : ""]
       .filter(Boolean)
       .join("\n\n"),
-    contenido,
+    contenido: texto,
+    imagenes: imagen ? [imagen] : undefined,
     maxTokens: 2000,
   });
 }

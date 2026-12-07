@@ -57,6 +57,10 @@ Sin `DATABASE_URL` la app usa PGlite (Postgres embebido) en `~/.mapeo/pglite`: n
 4. Crea las tablas contra esa base: `vercel env pull .env.local` y luego `npm run db:setup`.
 5. Despliega. Entra con `prueba` / `prueba` (o lo que pongas en `MAPEO_USUARIO` / `MAPEO_CLAVE`); ya con sesión, `https://<tu-app>/api/estado` confirma que todo quedó configurado (sin mostrar las claves).
 
+El proyecto `mapeo-comfama` está conectado a este repositorio: cada push a `main` despliega producción y cada push a otra rama crea una vista previa (que pide sesión de Vercel). Las migraciones no corren solas: si un cambio trae una migración nueva en `drizzle/`, aplícala a Neon antes de subirlo a `main` (`npx tsx --env-file=.env.local scripts/migrate.ts`). Nunca corras `npm run db:seed` contra Neon: borra y vuelve a crear el área de ejemplo.
+
+Para Map (voz) y la convocatoria (Gmail y Calendar) agrega además `GOOGLE_TTS_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `MAPEO_CIFRADO_TOKENS` y `MAPEO_URL_PUBLICA`, y registra `https://<tu-app>/api/google/retorno` como URI de redirección del cliente OAuth.
+
 Para llevarlo a Azure o integrarlo con Teams, ver la sección 5 de [la arquitectura](docs/ARQUITECTURA.md#5-integración-con-microsoft-365).
 
 ## Comandos

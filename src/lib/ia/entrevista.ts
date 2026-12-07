@@ -89,7 +89,7 @@ export async function generarGuion(e: EntradaGuion) {
     esquema: Guion,
     sistema: `${NUCLEO}\n\n${REGLAS_MAP}\n\n${INSTRUCCIONES_GUION}`,
     contenido,
-    maxTokens: 4000,
+    maxTokens: 8000,
   });
 }
 
@@ -130,6 +130,6 @@ export async function siguienteTurno(e: {
       .filter(Boolean)
       .join("\n\n"),
     contenido,
-    maxTokens: 1200,
+    maxTokens: 2000,
   });
 }

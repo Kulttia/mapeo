@@ -42,6 +42,30 @@ export async function pedirJson<S extends z.ZodType>(entrada: {
   contenido: string;
   maxTokens: number;
 }): Promise<RespuestaIa<z.infer<S>>> {
+  try {
+    return await intentar(entrada);
+  } catch (err) {
+    // Una respuesta que se cortó deja el JSON incompleto: se reintenta una vez con más espacio.
+    if (!esRespuestaCortada(err) || entrada.maxTokens >= MAX_TOKENS_REINTENTO) throw err;
+    console.warn("Respuesta de la IA cortada; se reintenta con más tokens.", err instanceof Error ? err.message : err);
+    return intentar({ ...entrada, maxTokens: Math.min(entrada.maxTokens * 2, MAX_TOKENS_REINTENTO) });
+  }
+}
+
+const MAX_TOKENS_REINTENTO = 64000;
+
+/** Errores de un JSON que quedó a medias porque la respuesta llegó al tope de tokens. */
+export function esRespuestaCortada(err: unknown) {
+  const m = err instanceof Error ? err.message : String(err);
+  return /se cortó por longitud|Failed to parse structured output|Unterminated string|Unexpected end of JSON/i.test(m);
+}
+
+async function intentar<S extends z.ZodType>(entrada: {
+  esquema: S;
+  sistema: string;
+  contenido: string;
+  maxTokens: number;
+}): Promise<RespuestaIa<z.infer<S>>> {
   const client = new Anthropic();
   const sistema = [{ type: "text" as const, text: entrada.sistema, cache_control: { type: "ephemeral" as const } }];
 

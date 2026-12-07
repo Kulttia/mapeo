@@ -80,3 +80,13 @@ describe("armarSegmentos", () => {
     expect(armarSegmentos([], "Tesorero")).toEqual([]);
   });
 });
+
+describe("vigencia del enlace", () => {
+  const creado = new Date("2026-11-01T00:00:00Z");
+  it("vence a los días configurados, salvo si ya se completó", () => {
+    const base = { estado: "en_curso" as const, consentido: true, mensajes: [], creadoEn: creado };
+    expect(pantallaEntrevista({ ...base, ahora: creado.getTime() + (LIMITES.diasVigencia - 1) * 86_400_000 })).toBe("conversacion");
+    expect(pantallaEntrevista({ ...base, ahora: creado.getTime() + (LIMITES.diasVigencia + 1) * 86_400_000 })).toBe("vencida");
+    expect(pantallaEntrevista({ ...base, estado: "completada", ahora: Date.UTC(2030, 0, 1) })).toBe("completada");
+  });
+});

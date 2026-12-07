@@ -3,6 +3,17 @@ import { hayVoz, sintetizarVoz } from "@/lib/voz/proveedor";
 import { MAX_CARACTERES_VOZ, textoParaLeer } from "@/lib/voz/texto";
 
 /**
+ * Caché en memoria del audio ya generado (por instancia): escuchar de nuevo un mensaje no
+ * vuelve a cobrar la síntesis. Tope de entradas para no crecer sin límite.
+ */
+const cache = new Map<string, Uint8Array>();
+const MAX_CACHE = 300;
+function guardarEnCache(clave: string, audio: Uint8Array) {
+  if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value!);
+  cache.set(clave, audio);
+}
+
+/**
  * Voz de Map: devuelve el MP3 de un mensaje de Map de la entrevista. No recibe texto libre:
  * solo lee mensajes que Map ya dijo, así la clave de voz no sirve para otra cosa.
  * Pública (la entrevista no tiene sesión); el token del enlace es la llave.
@@ -28,8 +39,13 @@ export async function POST(request: Request) {
   if (!mensaje || mensaje.rol !== "map") return Response.json({ error: "Mensaje no encontrado." }, { status: 404 });
 
   const texto = textoParaLeer(mensaje.texto).slice(0, MAX_CARACTERES_VOZ);
+  const clave = `${c.entrevista.id}:${indice}:${mensaje.en}`;
   try {
-    const audio = await sintetizarVoz(texto);
+    let audio = cache.get(clave);
+    if (!audio) {
+      audio = await sintetizarVoz(texto);
+      guardarEnCache(clave, audio);
+    }
     return new Response(audio as BodyInit, {
       headers: { "Content-Type": "audio/mpeg", "Cache-Control": "private, no-store" },
     });

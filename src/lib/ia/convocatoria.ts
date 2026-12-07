@@ -17,7 +17,7 @@ export async function redactarConvocatoria(e: { nombre: string; cargo: string; p
     esquema: Correo,
     sistema: `${NUCLEO}\n\n${REGLAS_MAP}\n\n${INSTRUCCIONES}`,
     contenido: `Nombre: ${e.nombre}\nCargo: ${e.cargo}\nProceso: ${e.proceso}\nEnlace: ${e.enlace}`,
-    maxTokens: 1000,
+    maxTokens: 2000,
   });
   // El enlace es lo único que no puede faltar ni cambiar.
   const cuerpo = r.datos.cuerpo.includes(e.enlace) ? r.datos.cuerpo : `${r.datos.cuerpo.trim()}\n\nEntra aquí: ${e.enlace}`;

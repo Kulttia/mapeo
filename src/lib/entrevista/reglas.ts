@@ -8,7 +8,14 @@ export const LIMITES = {
   caracteres: 2000,
   /** Mensajes por entrevista (cuida el costo de IA). */
   mensajes: 240,
+  /** Tokens de IA por entrevista (entrada + salida); una entrevista larga ronda 1,5 millones. */
+  tokens: 3_000_000,
+  /** Días que el enlace sigue sirviendo desde que se creó la entrevista. */
+  diasVigencia: 45,
 } as const;
+
+/** Error con un mensaje pensado para mostrarle a la persona entrevistada. */
+export class ErrorVisible extends Error {}
 
 /** Token del enlace público: 24 bytes aleatorios, seguro para URL. */
 export function crearToken() {
@@ -26,9 +33,13 @@ export function pantallaEntrevista(e: {
   estado: "convocada" | "en_curso" | "completada" | "vencida";
   consentido: boolean;
   mensajes: MensajeEntrevista[];
+  creadoEn?: Date;
+  ahora?: number;
 }): Pantalla {
-  if (e.estado === "vencida") return "vencida";
   if (e.estado === "completada") return "completada";
+  if (e.estado === "vencida") return "vencida";
+  const limite = e.creadoEn ? e.creadoEn.getTime() + LIMITES.diasVigencia * 86_400_000 : Infinity;
+  if ((e.ahora ?? Date.now()) > limite) return "vencida";
   if (!e.consentido) return "bienvenida";
   return e.mensajes.at(-1)?.cierre ? "confirmar" : "conversacion";
 }

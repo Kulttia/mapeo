@@ -1,11 +1,11 @@
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, ne, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { GuionEntrevista, MensajeEntrevista } from "@/db/schema";
 import { generarGuion, siguienteTurno } from "@/lib/ia/entrevista";
 import { MODELO_IA } from "@/lib/ia/cliente";
 import { contextoDelArea } from "@/lib/documentos/servicio";
 import { fichaVigente } from "@/lib/levantamiento/servicio";
-import { armarSegmentos, crearToken, pantallaEntrevista, primerMensaje, revisarRespuesta, tokenValido } from "./reglas";
+import { armarSegmentos, crearToken, ErrorVisible, LIMITES, pantallaEntrevista, primerMensaje, revisarRespuesta, tokenValido } from "./reglas";
 
 const { area, cargo, persona, proceso, entrevista, glosario, sesion, transcripcion, segmento, ejecucionIa, auditoria } =
   schema;
@@ -144,6 +144,7 @@ export async function cargarPorToken(token: string) {
     estado: fila.entrevista.estado,
     consentido: Boolean(fila.persona.consentimientoEn),
     mensajes: fila.entrevista.mensajes,
+    creadoEn: fila.entrevista.creadoEn,
   });
   return {
     ...fila,
@@ -158,8 +159,8 @@ type Cargada = NonNullable<Awaited<ReturnType<typeof cargarPorToken>>>;
 
 async function exigir(token: string, pantallas: Cargada["pantalla"][]) {
   const c = await cargarPorToken(token);
-  if (!c) throw new Error("Este enlace no es válido.");
-  if (!pantallas.includes(c.pantalla)) throw new Error("La entrevista ya no está en ese paso. Recarga la página.");
+  if (!c) throw new ErrorVisible("Este enlace no es válido.");
+  if (!pantallas.includes(c.pantalla)) throw new ErrorVisible("La entrevista ya no está en ese paso. Recarga la página.");
   return c;
 }
 
@@ -183,11 +184,19 @@ export async function responder(token: string, entrada: { texto: string | null; 
   const c = await exigir(token, ["conversacion", "confirmar"]);
   let mensajes = c.entrevista.mensajes;
 
+  // Topes de costo: valen también para "Terminar y ver resumen" y los reintentos.
+  if (mensajes.length >= LIMITES.mensajes || c.entrevista.tokensEntrada + c.entrevista.tokensSalida >= LIMITES.tokens) {
+    throw new ErrorVisible("La entrevista llegó a su límite. Gracias por tu tiempo; el equipo revisará lo que conversamos.");
+  }
+  if (entrada.pedirCierre && mensajes.at(-1)?.cierre) return; // Ya hay un resumen esperando confirmación.
+
   if (entrada.texto !== null) {
+    if (mensajes.at(-1)?.rol === "persona") throw new ErrorVisible("Espera a que Map responda antes de enviar otra respuesta.");
     const r = revisarRespuesta(entrada.texto, mensajes.length);
-    if ("error" in r) throw new Error(r.error);
+    if ("error" in r) throw new ErrorVisible(r.error);
+    const previos = mensajes.length;
     mensajes = [...mensajes, { rol: "persona", texto: r.texto, en: new Date().toISOString() }];
-    await db.update(entrevista).set({ mensajes }).where(eq(entrevista.id, c.entrevista.id));
+    await guardarSiNoCambio(c.entrevista.id, previos, { mensajes });
   } else if (!entrada.pedirCierre && mensajes.at(-1)?.rol !== "persona") {
     return; // Ya respondió Map; no hay nada que reintentar.
   }
@@ -199,15 +208,32 @@ export async function responder(token: string, entrada: { texto: string | null; 
     pedirCierre: entrada.pedirCierre,
     documentos: await contextoDelArea(c.persona.areaId),
   });
+  const previos = mensajes.length;
   mensajes = [...mensajes, { rol: "map", texto: r.datos.mensaje, en: new Date().toISOString(), cierre: r.datos.cierre || undefined }];
-  await db
+  await guardarSiNoCambio(c.entrevista.id, previos, {
+    mensajes,
+    tokensEntrada: sql`${entrevista.tokensEntrada} + ${r.tokensEntrada}`,
+    tokensSalida: sql`${entrevista.tokensSalida} + ${r.tokensSalida}`,
+  });
+}
+
+/**
+ * Escritura optimista: solo guarda si la conversación sigue con el mismo número de mensajes
+ * que se leyó. Así dos peticiones simultáneas no se pisan ni duplican respuestas.
+ */
+type CambiosEntrevista = {
+  mensajes: MensajeEntrevista[];
+  tokensEntrada?: SQL;
+  tokensSalida?: SQL;
+};
+
+async function guardarSiNoCambio(id: string, mensajesLeidos: number, valores: CambiosEntrevista) {
+  const r = await db
     .update(entrevista)
-    .set({
-      mensajes,
-      tokensEntrada: c.entrevista.tokensEntrada + r.tokensEntrada,
-      tokensSalida: c.entrevista.tokensSalida + r.tokensSalida,
-    })
-    .where(eq(entrevista.id, c.entrevista.id));
+    .set(valores)
+    .where(and(eq(entrevista.id, id), sql`jsonb_array_length(${entrevista.mensajes}) = ${mensajesLeidos}`))
+    .returning();
+  if (!r.length) throw new ErrorVisible("La conversación cambió mientras tanto. Recarga la página para seguir.");
 }
 
 /**
@@ -216,6 +242,23 @@ export async function responder(token: string, entrada: { texto: string | null; 
  */
 export async function completarEntrevista(token: string) {
   const c = await exigir(token, ["confirmar"]);
+  const e = c.entrevista;
+  // Reclama la entrevista antes de crear la sesión: dos confirmaciones simultáneas no crean dos.
+  const reclamada = await db
+    .update(entrevista)
+    .set({ estado: "completada", completadaEn: new Date() })
+    .where(and(eq(entrevista.id, e.id), ne(entrevista.estado, "completada")))
+    .returning();
+  if (!reclamada.length) throw new ErrorVisible("Esta entrevista ya quedó guardada.");
+  try {
+    return await guardarComoSesion(c);
+  } catch (err) {
+    await db.update(entrevista).set({ estado: "en_curso", completadaEn: null }).where(eq(entrevista.id, e.id));
+    throw err;
+  }
+}
+
+async function guardarComoSesion(c: Cargada) {
   const e = c.entrevista;
   const segmentos = armarSegmentos(e.mensajes, c.cargo);
 
@@ -248,7 +291,7 @@ export async function completarEntrevista(token: string) {
   for (let i = 0; i < segmentos.length; i += 200) {
     await db.insert(segmento).values(segmentos.slice(i, i + 200).map((x) => ({ ...x, transcripcionId: tr.id })));
   }
-  await db.update(entrevista).set({ estado: "completada", completadaEn: new Date(), sesionId: s.id }).where(eq(entrevista.id, e.id));
+  await db.update(entrevista).set({ sesionId: s.id }).where(eq(entrevista.id, e.id));
   // El consumo de la conversación queda junto al de las demás corridas de IA.
   await db.insert(ejecucionIa).values({
     procesoId: e.procesoId!,

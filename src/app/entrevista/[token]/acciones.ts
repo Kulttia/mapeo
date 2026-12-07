@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { after } from "next/server";
+import { ErrorVisible } from "@/lib/entrevista/reglas";
 import { aceptarConsentimiento, completarEntrevista, responder } from "@/lib/entrevista/servicio";
 import { completarProcesamiento, iniciarProcesamiento } from "@/lib/levantamiento/servicio";
 
@@ -12,9 +13,10 @@ import { completarProcesamiento, iniciarProcesamiento } from "@/lib/levantamient
 
 export type EstadoEntrevista = { error?: string } | null;
 
+/** Solo se muestran los mensajes pensados para la persona; el detalle técnico queda en el registro. */
 function mensajeError(err: unknown) {
   console.error("Entrevista:", err);
-  if (err instanceof Error && !/anthropic|api|status|request/i.test(err.message)) return err.message;
+  if (err instanceof ErrorVisible) return err.message;
   return "Map no pudo responder en este momento. Lo que escribiste quedó guardado; intenta de nuevo.";
 }
 

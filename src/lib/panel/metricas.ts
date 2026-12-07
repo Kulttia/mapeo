@@ -58,6 +58,25 @@ export function otroMes(anio: number, mes: number, delta: number): string {
   return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, "0")}`;
 }
 
+/** Todos los días ("AAAA-MM-DD") del mes. */
+export function diasDelMes(anio: number, mes: number): string[] {
+  return semanasDelMes(anio, mes).flat().filter((d): d is string => !!d);
+}
+
+/** Minutos de conversación por día de Colombia (cada día se cuenta por separado). */
+export function minutosPorDia(fechas: string[]): Map<string, number> {
+  const grupos = new Map<string, string[]>();
+  for (const f of fechas) {
+    const d = new Date(f);
+    if (!Number.isFinite(d.getTime())) continue;
+    const dia = diaBogota(d);
+    grupos.set(dia, [...(grupos.get(dia) ?? []), f]);
+  }
+  return new Map([...grupos].map(([dia, fs]) => [dia, minutosDeConversacion(fs)]));
+}
+
+export type PuntoDia = { dia: string; minutos: number; sesiones: number; entrevistas: number };
+
 /** Inicio y fin (exclusivo) del mes en hora de Colombia (UTC-5, sin horario de verano). */
 export function rangoDelMes(anio: number, mes: number): { desde: Date; hasta: Date } {
   const desde = new Date(Date.UTC(anio, mes - 1, 1, 5));
@@ -77,12 +96,16 @@ export function semanasDelMes(anio: number, mes: number): (string | null)[][] {
   return semanas;
 }
 
+/**
+ * Tipos de evento del calendario. El orden es fijo y los colores salen de una paleta validada
+ * para daltonismo (magenta Comfama primero); siempre van con ícono y etiqueta, nunca solos.
+ */
 export const TIPOS_EVENTO = {
-  entrevista: { etiqueta: "Entrevista completada", icono: "comments", clase: "bg-exito-suave text-exito" },
-  sesion: { etiqueta: "Sesión de levantamiento", icono: "microphone", clase: "bg-primario-suave text-primario" },
-  convocatoria: { etiqueta: "Entrevista convocada", icono: "paper-plane", clase: "bg-info-suave text-info" },
-  reunion: { etiqueta: "Reunión de Meet", icono: "video", clase: "bg-lavanda text-titulo" },
-  retomar: { etiqueta: "Retoma entrevista en pausa", icono: "pause-circle", clase: "bg-alerta-suave text-alerta" },
+  sesion: { etiqueta: "Sesión de levantamiento", icono: "microphone", color: "#db0061" },
+  entrevista: { etiqueta: "Entrevista completada", icono: "comments", color: "#257de0" },
+  convocatoria: { etiqueta: "Entrevista convocada", icono: "paper-plane", color: "#00b894" },
+  retomar: { etiqueta: "Retoma entrevista en pausa", icono: "pause-circle", color: "#f2a600" },
+  reunion: { etiqueta: "Reunión de Meet", icono: "video", color: "#6a4ce2" },
 } as const;
 
 export type TipoEvento = keyof typeof TIPOS_EVENTO;

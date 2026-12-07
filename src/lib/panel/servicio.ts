@@ -2,7 +2,7 @@ import { and, eq, gte, isNotNull, lt, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { area, cargo, entrevista, envio, persona, proceso, sesion, transcripcion } from "@/db/schema";
 import type { Tabla } from "@/lib/exportar/tablas";
-import { type EventoCalendario, LEVANTADO, minutosDeConversacion, porcentaje, rangoDelMes } from "./metricas";
+import { diaBogota, diasDelMes, type EventoCalendario, LEVANTADO, minutosPorDia, type PuntoDia, porcentaje, rangoDelMes } from "./metricas";
 
 const ESTADO_ENTREVISTA: Record<string, string> = {
   convocada: "convocada",
@@ -99,6 +99,14 @@ export async function cargarPanel(filtro: { anio: number; mes: number; area?: st
   const informe: Tabla = { nombre: "informe", columnas: ["Tipo", "Área", "Proceso", "Detalle", "Fecha", "Minutos", "Estado"], filas: [] };
   const fechaInforme = (d: Date) => d.toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short", timeZone: "America/Bogota" });
 
+  const serie = new Map<string, PuntoDia>(diasDelMes(filtro.anio, filtro.mes).map((dia) => [dia, { dia, minutos: 0, sesiones: 0, entrevistas: 0 }]));
+  const sumarAlDia = (dia: string, minutos: number, tipo: "sesiones" | "entrevistas") => {
+    const p = serie.get(dia);
+    if (!p) return;
+    p.minutos += minutos;
+    p[tipo] += minutos;
+  };
+
   let minutosSesiones = 0;
   let sesionesSinDuracion = 0;
   for (const s of sesiones) {
@@ -110,6 +118,7 @@ export async function cargarPanel(filtro: { anio: number; mes: number; area?: st
     if (!s.segundos) sesionesSinDuracion++;
     minutosSesiones += minutos;
     f.minutos += minutos;
+    sumarAlDia(diaBogota(s.fecha), minutos, "sesiones");
     eventos.push({ tipo: "sesion", en: s.fecha, titulo: `${p.codigo} · ${s.titulo}`, area: f.codigo, enlace: `/procesos/${p.codigo}` });
     informe.filas.push(["Sesión", f.nombre, `${p.codigo} ${p.nombre}`, `${s.titulo} (${ORIGEN_SESION[s.origen] ?? s.origen})`, fechaInforme(s.fecha), minutos, s.segundos ? "" : "sin duración"]);
   }
@@ -127,7 +136,11 @@ export async function cargarPanel(filtro: { anio: number; mes: number; area?: st
       f.convocadas++;
       eventos.push({ tipo: "convocatoria", en: convocada, titulo: `${quien}${p ? ` · ${p.codigo}` : ""}`, area: a.codigo, enlace });
     }
-    const minutos = minutosDeConversacion((e.fechas ?? []).filter((x) => enMes(new Date(x))));
+    let minutos = 0;
+    for (const [dia, m] of minutosPorDia((e.fechas ?? []).filter((x) => enMes(new Date(x))))) {
+      minutos += m;
+      sumarAlDia(dia, m, "entrevistas");
+    }
     minutosEntrevistas += minutos;
     f.minutos += minutos;
     if (enMes(e.completadaEn)) {
@@ -184,6 +197,7 @@ export async function cargarPanel(filtro: { anio: number; mes: number; area?: st
       areasTotal: porArea.length,
     },
     porArea,
+    serie: [...serie.values()],
     eventos,
     informe,
   };

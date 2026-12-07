@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agruparPorDia, diaBogota, duracion, horas, mesValido, minutosDeConversacion, otroMes, porcentaje, rangoDelMes, semanasDelMes } from "./metricas";
+import { agruparPorDia, diaBogota, diasDelMes, duracion, minutosPorDia, horas, mesValido, minutosDeConversacion, otroMes, porcentaje, rangoDelMes, semanasDelMes } from "./metricas";
 
 describe("minutosDeConversacion", () => {
   it("suma los tramos entre mensajes", () => {
@@ -61,5 +61,17 @@ describe("agruparPorDia", () => {
       { tipo: "reunion", en: new Date("2026-12-08T02:00:00Z"), titulo: "c", area: "FIN" },
     ]);
     expect(m.get("2026-12-07")?.map((e) => e.titulo)).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("serie diaria", () => {
+  it("lista todos los días del mes", () => {
+    expect(diasDelMes(2027, 2)).toHaveLength(28);
+    expect(diasDelMes(2026, 12)[30]).toBe("2026-12-31");
+  });
+  it("reparte la conversación por día de Colombia", () => {
+    const m = minutosPorDia(["2026-12-07T15:00:00Z", "2026-12-07T15:10:00Z", "2026-12-08T03:00:00Z", "2026-12-08T03:04:00Z", "2026-12-08T15:00:00Z"]);
+    expect(m.get("2026-12-07")).toBe(14);
+    expect(m.get("2026-12-08")).toBe(0);
   });
 });

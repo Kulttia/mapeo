@@ -2,6 +2,7 @@
 
 Plataforma para levantar procesos desde reuniones de Microsoft Teams: sube la transcripción, la IA propone el levantamiento AS IS, el equipo lo revisa, se convierte en un flujo BPMN 2.0 y se integra en el mapa del área.
 
+- **Documento de entrega (qué se entrega, enlaces, operación, pendientes):** [docs/ENTREGA.md](docs/ENTREGA.md)
 - **Guía para usuarios (no técnica):** [docs/GUIA.md](docs/GUIA.md)
 - **Arquitectura:** [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md)
 

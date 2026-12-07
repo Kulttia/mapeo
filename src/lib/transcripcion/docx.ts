@@ -145,14 +145,59 @@ export function parseLineas(lineas: string[]): Segmento[] {
   return cerrar(borradores);
 }
 
-export async function parseDocx(datos: ArrayBuffer | Uint8Array): Promise<Segmento[]> {
+/** Máximo que se descomprime de un .docx: un archivo pequeño no puede inflarse a gigabytes. */
+export const MAX_XML_DOCX = 20 * 1024 * 1024;
+
+/**
+ * Lee word/document.xml contando lo que se descomprime y corta si pasa del tope
+ * (protege contra "bombas zip"). Devuelve null si el archivo no trae ese XML.
+ */
+export async function leerXmlDocx(datos: ArrayBuffer | Uint8Array, max = MAX_XML_DOCX): Promise<string | null> {
   let zip: JSZip;
   try {
     zip = await JSZip.loadAsync(datos);
   } catch {
     throw new Error("No se pudo abrir el archivo de Word: no parece un .docx válido.");
   }
-  const documento = zip.file("word/document.xml");
-  if (!documento) throw new Error("El archivo de Word no tiene contenido (falta word/document.xml).");
-  return parseLineas(lineasDeDocumentXml(await documento.async("string")));
+  const entrada = zip.file("word/document.xml");
+  if (!entrada) return null;
+  const partes: Uint8Array[] = [];
+  let total = 0;
+  await new Promise<void>((resolver, rechazar) => {
+    // internalStream existe en JSZip pero no está en sus tipos.
+    type Flujo = {
+      on(evento: "data", f: (trozo: Uint8Array) => void): Flujo;
+      on(evento: "error", f: (e: Error) => void): Flujo;
+      on(evento: "end", f: () => void): Flujo;
+      pause(): void;
+      resume(): void;
+    };
+    const flujo = (entrada as unknown as { internalStream(tipo: "uint8array"): Flujo }).internalStream("uint8array");
+    flujo
+      .on("data", (trozo: Uint8Array) => {
+        total += trozo.length;
+        if (total > max) {
+          flujo.pause();
+          rechazar(new Error("El archivo de Word es demasiado grande por dentro."));
+          return;
+        }
+        partes.push(trozo);
+      })
+      .on("error", (e: Error) => rechazar(e))
+      .on("end", () => resolver())
+      .resume();
+  });
+  const todo = new Uint8Array(total);
+  let i = 0;
+  for (const p of partes) {
+    todo.set(p, i);
+    i += p.length;
+  }
+  return new TextDecoder("utf-8").decode(todo);
+}
+
+export async function parseDocx(datos: ArrayBuffer | Uint8Array): Promise<Segmento[]> {
+  const xml = await leerXmlDocx(datos);
+  if (xml === null) throw new Error("El archivo de Word no tiene contenido (falta word/document.xml).");
+  return parseLineas(lineasDeDocumentXml(xml));
 }

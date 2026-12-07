@@ -1,5 +1,4 @@
-import JSZip from "jszip";
-import { lineasDeDocumentXml } from "../transcripcion/docx";
+import { leerXmlDocx, lineasDeDocumentXml } from "../transcripcion/docx";
 
 /** Lee el texto de manuales, formatos y normas del área. No se guarda el archivo, solo su texto. */
 
@@ -24,13 +23,7 @@ export function normalizarTexto(texto: string) {
 }
 
 async function textoDocx(datos: Uint8Array) {
-  let zip: JSZip;
-  try {
-    zip = await JSZip.loadAsync(datos);
-  } catch {
-    throw new Error("No se pudo abrir el archivo de Word: no parece un .docx válido.");
-  }
-  const xml = await zip.file("word/document.xml")?.async("string");
+  const xml = await leerXmlDocx(datos);
   if (!xml) throw new Error("El archivo de Word no tiene contenido.");
   return lineasDeDocumentXml(xml).join("\n");
 }

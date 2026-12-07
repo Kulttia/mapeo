@@ -4,8 +4,13 @@ import type { Tabla } from "./tablas";
 /** Separador ";": así Excel en español (Colombia) abre el CSV en columnas sin importarlo. */
 export const SEPARADOR_CSV = ";";
 
+/**
+ * Un texto que empieza con = + - @ (o tab / retorno) Excel lo puede ejecutar como fórmula; los
+ * textos vienen de conversaciones, así que se neutralizan con un apóstrofo delante.
+ */
 function celda(v: string | number) {
-  const s = String(v);
+  let s = String(v);
+  if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 

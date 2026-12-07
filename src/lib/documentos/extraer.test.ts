@@ -77,3 +77,14 @@ describe("contextoDocumentos", () => {
     expect(normalizarTexto("  a  \n\n\n\n b ")).toBe("a\n\nb");
   });
 });
+
+describe("Word inflado (bomba zip)", () => {
+  it("corta si word/document.xml descomprimido pasa del tope", async () => {
+    const { leerXmlDocx } = await import("../transcripcion/docx");
+    const zip = new JSZip();
+    zip.file("word/document.xml", "a".repeat(5000));
+    const datos = await zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
+    await expect(leerXmlDocx(datos, 1000)).rejects.toThrow(/demasiado grande/);
+    expect(await leerXmlDocx(datos, 10000)).toHaveLength(5000);
+  });
+});

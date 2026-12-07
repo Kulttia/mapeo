@@ -122,3 +122,11 @@ describe("exportación por cargo", () => {
     expect(JSON.stringify(tablas)).not.toContain("Sara Montoya");
   });
 });
+
+describe("CSV sin fórmulas", () => {
+  it("neutraliza textos que Excel ejecutaría como fórmula", () => {
+    const csv = tablaACsv({ nombre: "X", columnas: ["A"], filas: [["=HYPERLINK(\"http://x\")"], ["+1"], ["-2"], ["@SUM(A1)"], [-5], ["normal"]] });
+    const filas = csv.replace("\uFEFF", "").trim().split("\r\n").slice(1);
+    expect(filas).toEqual(['"\'=HYPERLINK(""http://x"")"', "'+1", "'-2", "'@SUM(A1)", "-5", "normal"]);
+  });
+});

@@ -49,8 +49,12 @@ async function Detalle({ params }: { params: PageProps<"/areas/[codigo]/entrevis
             <Icono nombre="link" className="text-primario" /> Enlace para la persona
           </h2>
           <p className="text-sm text-texto-suave">
-            Es personal: quien lo tenga puede responder la entrevista. Compártelo solo con {fila.persona}. El envío por
-            correo o WhatsApp llega en la convocatoria.
+            Es personal: quien lo tenga puede responder la entrevista. Compártelo solo con {fila.persona}. Para enviarlo
+            por correo o WhatsApp, usa la{" "}
+            <Link href={`/areas/${codigo}/convocatoria`} className="font-medium text-primario hover:text-primario-hover">
+              convocatoria
+            </Link>
+            .
           </p>
           <CopiarEnlace enlace={enlace} />
         </section>

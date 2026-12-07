@@ -35,14 +35,14 @@ export function PasosProceso({
       {pasos.map((p) => (
         <li
           key={p.nombre}
-          className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs ${
+          className={`flex items-center gap-1.5 rounded-xl border px-2 py-2 text-xs sm:gap-2 sm:px-3 ${
             p.activo ? "border-primario bg-pagina text-titulo" : "border-borde-baldosa bg-pagina text-texto-tenue"
           }`}
         >
           <Icono nombre={p.icono} className={`text-base ${p.activo ? "text-primario" : "text-texto-tenue"}`} />
           <span className="min-w-0">
             <span className="block font-bold">{p.nombre}</span>
-            <span className="block truncate">{p.detalle}</span>
+            <span className="block leading-tight">{p.detalle}</span>
           </span>
         </li>
       ))}

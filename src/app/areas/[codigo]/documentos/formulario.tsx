@@ -16,8 +16,9 @@ export function FormularioDocumento({ codigo }: { codigo: string }) {
         <Icono nombre="file-alt" className="text-primario" /> Subir documento
       </p>
       <p className="text-sm text-texto-suave">
-        PDF, Word (.docx) o texto (.txt), hasta 4 MB. Se guarda el texto, no el archivo. La IA lo cruza con lo que dice la
-        gente y marca las diferencias como brechas, sin decidir cuál tiene razón.
+        PDF, Word (.docx) o texto (.txt), hasta 4 MB. Se guardan el archivo y su texto; el archivo queda para descargar en
+        el repositorio del área. La IA cruza el texto con lo que dice la gente y marca las diferencias como brechas, sin
+        decidir cuál tiene razón.
       </p>
       <div className="grid gap-3 md:grid-cols-2">
         <label className="space-y-1 text-sm font-bold text-titulo">

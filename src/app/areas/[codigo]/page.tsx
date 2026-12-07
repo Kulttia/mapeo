@@ -105,6 +105,12 @@ async function MapaArea({ params }: PageProps<"/areas/[codigo]">) {
           >
             <Icono nombre="file-alt" /> Documentos
           </Link>
+          <Link
+            href={`/areas/${area.codigo}/repositorio`}
+            className="inline-flex h-11 items-center gap-2 rounded-full border border-primario px-5 text-sm font-bold text-primario hover:bg-primario-suave"
+          >
+            <Icono nombre="file-archive" /> Repositorio
+          </Link>
           <a
             href={`/areas/${area.codigo}/exportar?formato=xlsx`}
             className="inline-flex h-11 items-center gap-2 rounded-full border border-primario px-5 text-sm font-bold text-primario hover:bg-primario-suave"

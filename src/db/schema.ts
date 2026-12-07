@@ -257,6 +257,9 @@ export const documento = pgTable("documento", {
   titulo: text().notNull(),
   archivo: text().notNull(),
   textoExtraido: text("texto_extraido"),
+  /** El archivo original en base64 (máximo 4 MB), igual que `adjunto`. Null en los cargados antes de guardarlo. */
+  contenido: text(),
+  tamano: integer().default(0).notNull(),
   vigenteDesde: timestamp("vigente_desde", { withTimezone: true }),
   /** Si el documento sigue rigiendo; los no vigentes no se le pasan a la IA. */
   vigente: boolean().default(true).notNull(),

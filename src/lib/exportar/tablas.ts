@@ -1,6 +1,7 @@
 import type { ContenidoFicha, EstadoRevision } from "../ia/esquemas";
 import { TIPOS_HALLAZGO } from "../ia/esquemas";
 import { fuente, IMPACTOS, RECOMENDACIONES, type Oportunidad } from "../mapa/oportunidades";
+import { filtrarTexto, prepararFiltro, type ContextoPrivacidad } from "../privacidad/por-cargo";
 
 /**
  * Tablas del área para exportar (Excel y CSV). Puras: reciben los datos ya cargados.
@@ -24,6 +25,8 @@ export type DatosExportacion = {
   }[];
   cargos: { nombre: string; descripcion: string | null }[];
   oportunidades: Oportunidad[];
+  /** Personas y cargos de una sola persona del área, para leer por cargo. */
+  privacidad?: ContextoPrivacidad;
 };
 
 const ESTADO_LEVANTAMIENTO: Record<string, string> = {
@@ -147,5 +150,25 @@ export function armarTablas(d: DatosExportacion): Tabla[] {
     ]),
   };
 
-  return [procesos, actividades, cargos, sistemas, hallazgos, oportunidades];
+  const tablas = [procesos, actividades, cargos, sistemas, hallazgos, oportunidades];
+  return d.privacidad ? leerPorCargo(tablas, d.privacidad) : tablas;
+}
+
+/**
+ * Sin nombres de personas en ninguna celda. En hallazgos y oportunidades, además, los
+ * cargos de una sola persona se cambian por "un cargo del área" para no atribuir lo dicho.
+ */
+function leerPorCargo(tablas: Tabla[], ctx: ContextoPrivacidad): Tabla[] {
+  const nombres = prepararFiltro({ ...ctx, cargosUnipersonales: [] });
+  const completo = prepararFiltro(ctx);
+  const sinAtribuir: Record<string, number[]> = { Hallazgos: [2], Oportunidades: [3, 4, 6] };
+  return tablas.map((t) => ({
+    ...t,
+    filas: t.filas.map((f) =>
+      f.map((c, i) => {
+        if (typeof c !== "string") return c;
+        return filtrarTexto(c, sinAtribuir[t.nombre]?.includes(i) ? completo : nombres);
+      }),
+    ),
+  }));
 }

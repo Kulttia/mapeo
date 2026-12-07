@@ -7,6 +7,8 @@ import { DiagramaArea } from "@/components/mapa/diagrama-area";
 import { TIPOS_INCONSISTENCIA } from "@/lib/ia/mapa";
 import { agruparPorOla, fuente, IMPACTOS, RECOMENDACIONES } from "@/lib/mapa/oportunidades";
 import { cargarArea, matriz } from "@/lib/mapa/servicio";
+import { contextoPrivacidad } from "@/lib/privacidad/contexto";
+import { mapaPorCargo } from "@/lib/privacidad/mapa";
 import { BotonIntegrar } from "./boton-integrar";
 
 export const maxDuration = 300;
@@ -67,7 +69,8 @@ async function MapaArea({ params }: PageProps<"/areas/[codigo]">) {
   if (!datos) notFound();
   const { area, procesos, mapa } = datos;
   const codigos = procesos.map((p) => p.codigo);
-  const m = mapa?.contenido.mapa;
+  // Fuera de la revisión se lee por cargo: sin nombres ni cargos de una sola persona.
+  const m = mapa ? mapaPorCargo(mapa.contenido.mapa, await contextoPrivacidad(area.id)) : undefined;
   const conLevantamiento = procesos.filter((p) => p.levantamiento).length;
 
   return (
@@ -179,7 +182,7 @@ async function MapaArea({ params }: PageProps<"/areas/[codigo]">) {
           )}
           {m.rolesEquivalentes.length > 0 && (
             <div className="space-y-2">
-              <h3 className="text-sm font-bold text-titulo">Roles que parecen ser el mismo</h3>
+              <h3 className="text-sm font-bold text-titulo">Cargos que parecen ser el mismo</h3>
               <ul className="space-y-1 text-sm">
                 {m.rolesEquivalentes.map((r) => (
                   <li key={r.nombre}>
@@ -258,7 +261,7 @@ async function MapaArea({ params }: PageProps<"/areas/[codigo]">) {
         </section>
       )}
 
-      <Matriz titulo="Quién participa en qué proceso" filas={matriz(procesos, "responsable")} codigos={codigos} />
+      <Matriz titulo="Qué cargos participan en cada proceso" filas={matriz(procesos, "cargo")} codigos={codigos} />
       <Matriz titulo="Qué sistemas usa cada proceso" filas={matriz(procesos, "sistema")} codigos={codigos} />
     </div>
   );

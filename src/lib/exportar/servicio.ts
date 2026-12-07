@@ -2,6 +2,7 @@ import { asc, count, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { fichaVigente } from "@/lib/levantamiento/servicio";
 import { normalizarMapa, type ContenidoMapa } from "@/lib/mapa/servicio";
+import { contextoPrivacidad } from "@/lib/privacidad/contexto";
 import type { DatosExportacion } from "./tablas";
 
 const { area, proceso, sesion, cargo, mapaArea } = schema;
@@ -33,5 +34,11 @@ export async function datosExportacion(codigoArea: string): Promise<DatosExporta
     }),
   );
   const oportunidades = mapa ? normalizarMapa(mapa.contenido as ContenidoMapa).mapa.oportunidades : [];
-  return { area: { codigo: a.codigo, nombre: a.nombre }, procesos: conDatos, cargos, oportunidades };
+  return {
+    area: { codigo: a.codigo, nombre: a.nombre },
+    procesos: conDatos,
+    cargos,
+    oportunidades,
+    privacidad: await contextoPrivacidad(a.id),
+  };
 }

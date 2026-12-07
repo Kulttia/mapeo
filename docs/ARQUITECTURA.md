@@ -111,6 +111,7 @@ El levantamiento corre después de responder la petición (`after()` de Next) pa
 - La convocatoria usa OAuth de Google con la cuenta del analista y solo pide enviar correo (no leerlo) y crear eventos. Los tokens se guardan cifrados (AES-256-GCM) con `MAPEO_CIFRADO_TOKENS`; desconectar revoca el permiso en Google y borra los tokens. Ningún correo ni invitación sale sin vista previa y confirmación.
 - Además, toda acción que crea datos o gasta API (subir transcripción, procesar con IA, integrar el área) exige la clave del piloto (`MAPEO_CLAVE_PILOTO`).
 - Las claves viven solo en variables de entorno; `/api/estado` informa si están configuradas sin mostrarlas.
+- Lectura por cargo: fuera de la revisión del analista (mapa del área, matrices y exportaciones) no se muestran nombres de personas; se cambian por su cargo o por "una persona del área", y en los textos de hallazgos un cargo de una sola persona se cambia por "un cargo del área" (`src/lib/privacidad`). La revisión con la transcripción y las pantallas del analista sí muestran nombres.
 - Las transcripciones contienen datos personales de colaboradores: en un despliegue real aplica la política de tratamiento de datos de la organización (en Colombia, Ley 1581 de 2012).
 
 ## 5. Integración con Microsoft 365

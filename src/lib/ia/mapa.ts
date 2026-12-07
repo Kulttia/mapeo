@@ -34,8 +34,8 @@ export const MapaIntegrado = z.object({
   ),
   rolesEquivalentes: z.array(
     z.object({
-      nombre: z.string().describe("Nombre recomendado para el rol"),
-      variantes: z.array(z.string()).describe("Nombres con que aparece en los levantamientos"),
+      nombre: z.string().describe("Nombre recomendado para el cargo"),
+      variantes: z.array(z.string()).describe("Nombres de cargo con que aparece en los levantamientos (no nombres de personas)"),
     }),
   ),
   oportunidades: z
@@ -69,8 +69,10 @@ const INSTRUCCIONES = `Etapa: integrar los procesos de un área en un mapa.
 Recibes el levantamiento AS IS de cada proceso del área. Encuentra:
 - Relaciones entre procesos: qué salida de uno es entrada de otro, qué proceso dispara a otro y qué proceso depende de otro. Usa los códigos de proceso exactos.
 - Inconsistencias entre procesos: plazos que no cuadran entre quien entrega y quien recibe, el mismo rol nombrado distinto, actividades duplicadas en dos procesos, salidas que ningún proceso dice recibir, entradas que el proceso receptor no reconoce, reglas que se contradicen.
-- Roles equivalentes: grupos de nombres distintos que se refieren al mismo rol o persona.
+- Cargos equivalentes: grupos de nombres distintos que se refieren al mismo cargo (no agrupes personas).
 - Oportunidades por olas: qué estandarizar (ola 1: hacer igual lo que se hace distinto, sin tecnología), qué compartir (ola 2: quitar duplicidades entre procesos, un solo control o reporte) y qué automatizar (ola 3: lo que pide desarrollo o integración). Cada una dice a qué apunta (ingresos, costos o riesgo) sin inventar cifras de ahorro, nombra cargos y nunca personas, y trae su evidencia: el proceso con la sesión y el segmento de la cita (están en el diagnóstico y los pendientes de cada proceso, como "S2-45") o el documento del área con su sección. Sin evidencia no hay oportunidad.
+
+Lectura por cargo: este mapa lo ve gente fuera del equipo que hizo el levantamiento. En relaciones, inconsistencias, cargos equivalentes, evidencias y oportunidades nombra cargos, nunca personas, aunque la transcripción traiga nombres.
 
 Si hay documentos del área, úsalos para detectar reglas o plazos que los procesos contradicen (inconsistencia de tipo "regla", citando el documento). Solo relaciona procesos de la lista. Si algo es una deducción tuya, la relación es "inferido".`;
 

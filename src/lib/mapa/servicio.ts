@@ -57,12 +57,17 @@ export async function generarMapa(codigo: string) {
   await db.insert(auditoria).values({ accion: "mapa_ia", entidad: "area", entidadId: datos.area.id, detalle: { modelo } });
 }
 
-/** Matriz elemento × proceso contando actividades, p. ej. responsables o sistemas. */
-export function matriz(procesos: { codigo: string; levantamiento: Levantamiento | null }[], campo: "responsable" | "sistema") {
+export const SIN_CARGO = "Sin cargo identificado";
+
+/**
+ * Matriz elemento × proceso contando actividades, por cargo o por sistema. Por cargo
+ * (no por "responsable", que puede traer un nombre): lo que no tiene cargo va aparte.
+ */
+export function matriz(procesos: { codigo: string; levantamiento: Levantamiento | null }[], campo: "cargo" | "sistema") {
   const filas = new Map<string, Record<string, number>>();
   for (const p of procesos) {
     for (const a of p.levantamiento?.actividades ?? []) {
-      const clave = a[campo]?.trim();
+      const clave = a[campo]?.trim() || (campo === "cargo" ? SIN_CARGO : "");
       if (!clave) continue;
       const fila = filas.get(clave) ?? {};
       fila[p.codigo] = (fila[p.codigo] ?? 0) + 1;

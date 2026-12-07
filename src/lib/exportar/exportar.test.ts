@@ -106,3 +106,19 @@ describe("xlsx", () => {
     expect(zip.file("[Content_Types].xml")).toBeTruthy();
   });
 });
+
+describe("exportación por cargo", () => {
+  it("cambia nombres en todas las celdas y no atribuye hallazgos a cargos de una sola persona", () => {
+    const conNombres = structuredClone(datos);
+    conNombres.procesos[0].ficha!.levantamiento.hallazgos[0].texto = "Sara Montoya dice que el Tesorero paga los martes";
+    conNombres.procesos[0].ficha!.levantamiento.actividades[0].sistema = "Excel de Sara Montoya";
+    conNombres.privacidad = { personas: [{ nombre: "Sara Montoya", cargo: "Analista de cuentas por pagar" }], cargosUnipersonales: ["Tesorero"] };
+    const tablas = armarTablas(conNombres);
+    const hallazgo = tablas.find((x) => x.nombre === "Hallazgos")!.filas[0][2];
+    expect(hallazgo).toBe("Analista de cuentas por pagar dice que el un cargo del área paga los martes");
+    expect(tablas.find((x) => x.nombre === "Sistemas")!.filas.map((f) => f[0])).toContain("Excel de Analista de cuentas por pagar");
+    // En Actividades el cargo se queda: describe quién hace la tarea, no quién dijo qué.
+    expect(tablas.find((x) => x.nombre === "Actividades")!.filas[1][3]).toBe("Tesorero");
+    expect(JSON.stringify(tablas)).not.toContain("Sara Montoya");
+  });
+});

@@ -35,7 +35,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <span className="ml-auto hidden rounded-full bg-primario-suave px-3 py-1 text-xs font-medium text-primario sm:inline">
               Piloto · datos ficticios
             </span>
-            <form action={salir} className="ml-auto sm:ml-0">
+            <Link
+              href="/panel"
+              className="ml-auto flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium text-texto-suave hover:bg-lavanda hover:text-primario sm:ml-0"
+            >
+              <Icono nombre="chart-bar" />
+              Panel
+            </Link>
+            <form action={salir}>
               <button
                 type="submit"
                 className="flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium text-texto-suave hover:bg-lavanda hover:text-primario"

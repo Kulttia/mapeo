@@ -150,6 +150,8 @@ export async function agendarReunion(e: {
     asunto: e.titulo,
     estado: "reunión creada",
     enlace: r.enlaceMeet ?? r.enlaceEvento,
+    programadaPara: inicio,
+    minutos: e.minutos,
   });
   return r;
 }

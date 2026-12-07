@@ -340,6 +340,9 @@ export const envio = pgTable("envio", {
   asunto: text(),
   estado: text().notNull(),
   enlace: text(),
+  /** Para reuniones de Meet: cuándo empieza y cuánto dura (alimenta el calendario del panel). */
+  programadaPara: timestamp("programada_para", { withTimezone: true }),
+  minutos: integer(),
   creadoEn: creado(),
 });
 
